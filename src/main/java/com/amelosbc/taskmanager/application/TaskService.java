@@ -1,9 +1,17 @@
 package com.amelosbc.taskmanager.application;
 
+import com.amelosbc.taskmanager.application.dto.BoardKanbanViewDTO;
+import com.amelosbc.taskmanager.application.dto.TaskCreateRequestDTO;
+import com.amelosbc.taskmanager.application.dto.TaskDetailResponseDTO;
+import com.amelosbc.taskmanager.domain.Board;
+import com.amelosbc.taskmanager.domain.BoardRepository;
 import com.amelosbc.taskmanager.domain.Task;
+import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskRepository;
+import com.amelosbc.taskmanager.domain.TaskStatus;
 import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,14 +25,88 @@ import java.util.List;
 public class TaskService {
 
     private final TaskRepository taskRepository;
+    private final BoardRepository boardRepository;
 
     /**
-     * Constructs the TaskService with the required repository dependency.
+     * Constructs the TaskService with the required repository dependencies.
      *
-     * @param taskRepository the Task JPA repository
+     * @param taskRepository  the Task JPA repository
+     * @param boardRepository the Board JPA repository
      */
-    public TaskService(TaskRepository taskRepository) {
+    public TaskService(TaskRepository taskRepository, BoardRepository boardRepository) {
         this.taskRepository = taskRepository;
+        this.boardRepository = boardRepository;
+    }
+
+    /**
+     * Creates a new task associated with a specific board, allocating the next
+     * sequential position at the end of the target status column.
+     */
+    @Transactional
+    public TaskDetailResponseDTO createTaskInBoard(Long boardId, TaskCreateRequestDTO dto, Long userId) {
+        Board board = boardRepository.findByIdAndUserIdAndDeletedAtIsNull(boardId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId));
+
+        TaskStatus status = dto.statusOrDefault();
+        TaskPriority priority = dto.priorityOrDefault();
+
+        Integer maxPosition = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, status);
+        int nextPosition = (maxPosition != null) ? maxPosition + 1 : 0;
+
+        Task task = new Task(
+                board,
+                dto.title(),
+                dto.description(),
+                status,
+                priority,
+                nextPosition,
+                dto.dueDate()
+        );
+
+        Task savedTask = taskRepository.save(task);
+        return TaskDetailResponseDTO.fromDomain(savedTask);
+    }
+
+    /**
+     * Returns the grouped Kanban board view with all 4 status columns ordered by position.
+     */
+    @Transactional(readOnly = true)
+    public BoardKanbanViewDTO getBoardKanbanView(Long boardId, Long userId) {
+        Board board = boardRepository.findByIdAndUserIdAndDeletedAtIsNull(boardId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId));
+
+        List<Task> activeTasks = taskRepository.findAllByBoardIdAndDeletedAtIsNullOrderByPositionAsc(boardId);
+        return BoardKanbanViewDTO.fromDomain(board, activeTasks);
+    }
+
+    /**
+     * Lists active tasks in a board with optional status and priority filters.
+     */
+    @Transactional(readOnly = true)
+    public List<TaskDetailResponseDTO> listBoardTasks(Long boardId, TaskStatus status, TaskPriority priority, Long userId) {
+        if (!boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)) {
+            throw new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId);
+        }
+
+        return taskRepository.findTasksWithFilters(boardId, status, priority)
+                .stream()
+                .map(TaskDetailResponseDTO::fromDomain)
+                .toList();
+    }
+
+    /**
+     * Retrieves details of a specific active task within a board owned by the user.
+     */
+    @Transactional(readOnly = true)
+    public TaskDetailResponseDTO getTaskDetail(Long boardId, Long taskId, Long userId) {
+        if (!boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)) {
+            throw new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId);
+        }
+
+        Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
+
+        return TaskDetailResponseDTO.fromDomain(task);
     }
 
     /**
