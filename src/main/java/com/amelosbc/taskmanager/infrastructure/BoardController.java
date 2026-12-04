@@ -49,20 +49,6 @@ public class BoardController {
         return ResponseEntity.ok(boardService.getAllBoards(currentUser.userId()));
     }
 
-    @Operation(summary = "Obter detalhes de um quadro ativo")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Quadro encontrado"),
-        @ApiResponse(responseCode = "404", description = "Quadro não encontrado ou não pertence ao usuário"),
-        @ApiResponse(responseCode = "401", description = "Não autenticado")
-    })
-    @GetMapping("/{id}")
-    public ResponseEntity<BoardResponseDTO> getBoardById(
-            @PathVariable Long id,
-            @AuthenticationPrincipal CurrentUserContext currentUser
-    ) {
-        return ResponseEntity.ok(boardService.getBoardById(id, currentUser.userId()));
-    }
-
     @Operation(summary = "Criar novo quadro Kanban")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Quadro criado com sucesso"),

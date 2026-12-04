@@ -1,7 +1,12 @@
 package com.amelosbc.taskmanager.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Spring Data JPA repository for {@link Task} entities.
@@ -11,4 +16,38 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface TaskRepository extends JpaRepository<Task, Long> {
+
+    /**
+     * Retorna todas as tarefas ativas de um quadro específico, ordenadas por posição.
+     */
+    List<Task> findAllByBoardIdAndDeletedAtIsNullOrderByPositionAsc(Long boardId);
+
+    /**
+     * Retorna todas as tarefas ativas de uma coluna de status específica em um quadro.
+     */
+    List<Task> findAllByBoardIdAndStatusAndDeletedAtIsNullOrderByPositionAsc(Long boardId, TaskStatus status);
+
+    /**
+     * Retorna uma tarefa ativa específica de um quadro por seus IDs.
+     */
+    Optional<Task> findByIdAndBoardIdAndDeletedAtIsNull(Long id, Long boardId);
+
+    /**
+     * Retorna a maior posição atual entre as tarefas ativas de uma coluna.
+     * Retorna null caso a coluna não contenha nenhuma tarefa ativa.
+     */
+    @Query("SELECT MAX(t.position) FROM Task t WHERE t.board.id = :boardId AND t.status = :status AND t.deletedAt IS NULL")
+    Integer findMaxPositionByBoardIdAndStatus(@Param("boardId") Long boardId, @Param("status") TaskStatus status);
+
+    /**
+     * Busca tarefas ativas com filtros opcionais combinados (status e prioridade).
+     */
+    @Query("SELECT t FROM Task t WHERE t.board.id = :boardId " +
+           "AND (:status IS NULL OR t.status = :status) " +
+           "AND (:priority IS NULL OR t.priority = :priority) " +
+           "AND t.deletedAt IS NULL " +
+           "ORDER BY t.status ASC, t.position ASC")
+    List<Task> findTasksWithFilters(@Param("boardId") Long boardId,
+                                    @Param("status") TaskStatus status,
+                                    @Param("priority") TaskPriority priority);
 }
