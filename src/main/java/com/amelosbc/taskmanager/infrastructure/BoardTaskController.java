@@ -3,6 +3,7 @@ package com.amelosbc.taskmanager.infrastructure;
 import com.amelosbc.taskmanager.application.TaskService;
 import com.amelosbc.taskmanager.application.dto.BoardKanbanViewDTO;
 import com.amelosbc.taskmanager.application.dto.CurrentUserContext;
+import com.amelosbc.taskmanager.application.dto.MoveTaskDTO;
 import com.amelosbc.taskmanager.application.dto.TaskCreateRequestDTO;
 import com.amelosbc.taskmanager.application.dto.TaskDetailResponseDTO;
 import com.amelosbc.taskmanager.domain.TaskPriority;
@@ -16,6 +17,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -107,5 +109,27 @@ public class BoardTaskController {
 
         TaskDetailResponseDTO task = taskService.getTaskDetail(boardId, taskId, currentUser.userId());
         return ResponseEntity.ok(task);
+    }
+
+    @PatchMapping("/tasks/{taskId}/move")
+    @Operation(
+            summary = "Mover ou reordenar tarefa no Kanban",
+            description = "Move a tarefa para outra coluna de status e/ou altera sua posição, " +
+                          "recalculando atomicamente as posições das demais tarefas afetadas."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Tarefa movida e posições reordenadas com sucesso"),
+        @ApiResponse(responseCode = "400", description = "Payload inválido (ex.: newPosition negativo/nulo ou status inválido)"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "404", description = "Quadro ou tarefa não encontrada, deletada ou pertence a outro usuário")
+    })
+    public ResponseEntity<TaskDetailResponseDTO> moveTask(
+            @PathVariable Long boardId,
+            @PathVariable Long taskId,
+            @Valid @RequestBody MoveTaskDTO requestDTO,
+            @AuthenticationPrincipal CurrentUserContext currentUser) {
+
+        TaskDetailResponseDTO moved = taskService.moveTask(boardId, taskId, requestDTO, currentUser.userId());
+        return ResponseEntity.ok(moved);
     }
 }

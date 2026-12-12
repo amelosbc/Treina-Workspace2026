@@ -1,6 +1,7 @@
 package com.amelosbc.taskmanager.application;
 
 import com.amelosbc.taskmanager.application.dto.BoardKanbanViewDTO;
+import com.amelosbc.taskmanager.application.dto.MoveTaskDTO;
 import com.amelosbc.taskmanager.application.dto.TaskCreateRequestDTO;
 import com.amelosbc.taskmanager.application.dto.TaskDetailResponseDTO;
 import com.amelosbc.taskmanager.domain.Board;
@@ -13,6 +14,7 @@ import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -107,6 +109,60 @@ public class TaskService {
                 .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
 
         return TaskDetailResponseDTO.fromDomain(task);
+    }
+
+    /**
+     * Moves a task within the same status column or across columns while preserving
+     * dense contiguous zero-based positions.
+     */
+    @Transactional
+    public TaskDetailResponseDTO moveTask(Long boardId, Long taskId, MoveTaskDTO dto, Long userId) {
+        if (!boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)) {
+            throw new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId);
+        }
+
+        Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
+
+        TaskStatus oldStatus = task.getStatus();
+        int oldPosition = task.getPosition();
+        TaskStatus targetStatus = (dto.newStatus() != null) ? dto.newStatus() : oldStatus;
+        LocalDateTime now = LocalDateTime.now();
+
+        int targetPosition;
+        if (targetStatus == oldStatus) {
+            Integer maxPos = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, targetStatus);
+            int maxValidPosition = (maxPos != null) ? maxPos : 0;
+            targetPosition = Math.min(dto.newPosition(), maxValidPosition);
+
+            if (targetPosition == oldPosition) {
+                return TaskDetailResponseDTO.fromDomain(task);
+            }
+
+            if (targetPosition < oldPosition) {
+                taskRepository.incrementPositionsInRange(boardId, targetStatus, targetPosition, oldPosition, now);
+            } else {
+                taskRepository.decrementPositionsInRange(boardId, targetStatus, oldPosition, targetPosition, now);
+            }
+        } else {
+            Integer destMaxPos = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, targetStatus);
+            int maxValidPosition = (destMaxPos != null) ? destMaxPos + 1 : 0;
+            targetPosition = Math.min(dto.newPosition(), maxValidPosition);
+
+            taskRepository.decrementPositionsAfter(boardId, oldStatus, oldPosition, now);
+            taskRepository.incrementPositionsFrom(boardId, targetStatus, targetPosition, now);
+        }
+
+        // Re-fetch managed entity after clearAutomatically = true clears L1 cache
+        Task movedTask = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
+
+        movedTask.setStatus(targetStatus);
+        movedTask.setPosition(targetPosition);
+        movedTask.setCompleted(targetStatus == TaskStatus.DONE);
+
+        Task saved = taskRepository.saveAndFlush(movedTask);
+        return TaskDetailResponseDTO.fromDomain(saved);
     }
 
     /**
