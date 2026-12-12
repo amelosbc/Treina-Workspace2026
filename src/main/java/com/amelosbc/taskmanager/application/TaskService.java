@@ -3,6 +3,7 @@ package com.amelosbc.taskmanager.application;
 import com.amelosbc.taskmanager.application.dto.BoardKanbanViewDTO;
 import com.amelosbc.taskmanager.application.dto.TaskCreateRequestDTO;
 import com.amelosbc.taskmanager.application.dto.TaskDetailResponseDTO;
+import com.amelosbc.taskmanager.application.dto.TaskUpdateRequestDTO;
 import com.amelosbc.taskmanager.domain.Board;
 import com.amelosbc.taskmanager.domain.BoardRepository;
 import com.amelosbc.taskmanager.domain.Task;
@@ -13,6 +14,7 @@ import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -107,6 +109,52 @@ public class TaskService {
                 .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
 
         return TaskDetailResponseDTO.fromDomain(task);
+    }
+
+    /**
+     * Updates editable metadata of an active task within a board owned by the user.
+     * Status and column position are not modified by this operation.
+     */
+    @Transactional
+    public TaskDetailResponseDTO updateTaskInBoard(Long boardId, Long taskId, TaskUpdateRequestDTO dto, Long userId) {
+        if (!boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)) {
+            throw new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId);
+        }
+
+        Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
+
+        task.setTitle(dto.title());
+        task.setDescription(dto.description());
+        if (dto.priority() != null) {
+            task.setPriority(dto.priority());
+        }
+        task.setDueDate(dto.dueDate());
+
+        Task updated = taskRepository.saveAndFlush(task);
+        return TaskDetailResponseDTO.fromDomain(updated);
+    }
+
+    /**
+     * Performs a logical (soft) delete of an active task within a board owned by the user,
+     * and decrements positions of subsequent tasks in the same column to close the gap.
+     */
+    @Transactional
+    public void deleteTaskInBoard(Long boardId, Long taskId, Long userId) {
+        if (!boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)) {
+            throw new ResourceNotFoundException("Quadro não encontrado com o id: " + boardId);
+        }
+
+        Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
+
+        TaskStatus columnStatus = task.getStatus();
+        Integer deletedPosition = task.getPosition();
+
+        task.markDeleted();
+        taskRepository.saveAndFlush(task);
+
+        taskRepository.decrementPositionsAfter(boardId, columnStatus, deletedPosition, LocalDateTime.now());
     }
 
     /**
