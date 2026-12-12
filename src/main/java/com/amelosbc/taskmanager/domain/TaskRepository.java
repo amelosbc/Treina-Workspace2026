@@ -1,10 +1,12 @@
 package com.amelosbc.taskmanager.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,4 +52,18 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findTasksWithFilters(@Param("boardId") Long boardId,
                                     @Param("status") TaskStatus status,
                                     @Param("priority") TaskPriority priority);
+
+    /**
+     * Conta quantas tarefas ativas (deletedAt IS NULL) pertencem a um quadro.
+     */
+    long countByBoardIdAndDeletedAtIsNull(Long boardId);
+
+    /**
+     * Realiza soft delete em lote de todas as tarefas ativas de um quadro,
+     * preservando o deletedAt original de tarefas já excluídas anteriormente.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.deletedAt = :now, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.deletedAt IS NULL")
+    int softDeleteAllByBoardId(@Param("boardId") Long boardId, @Param("now") LocalDateTime now);
 }

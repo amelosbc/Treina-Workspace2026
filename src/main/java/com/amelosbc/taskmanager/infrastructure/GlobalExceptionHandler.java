@@ -1,5 +1,6 @@
 package com.amelosbc.taskmanager.infrastructure;
 
+import com.amelosbc.taskmanager.domain.BoardNotEmptyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,6 +35,26 @@ public class GlobalExceptionHandler {
         body.put("message", ex.getMessage());
 
         return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * Handles {@link BoardNotEmptyException} and returns a 409 Conflict response
+     * with structured metadata for frontend cascade confirmation.
+     *
+     * @param ex the exception
+     * @return a 409 response with active task count details
+     */
+    @ExceptionHandler(BoardNotEmptyException.class)
+    public ResponseEntity<Map<String, Object>> handleBoardNotEmptyException(BoardNotEmptyException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", HttpStatus.CONFLICT.value());
+        body.put("error", "Conflict");
+        body.put("code", "BOARD_HAS_ACTIVE_TASKS");
+        body.put("activeTaskCount", ex.getActiveTaskCount());
+        body.put("message", ex.getMessage());
+
+        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
     }
 
     /**

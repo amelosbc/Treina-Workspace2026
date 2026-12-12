@@ -37,3 +37,4 @@ Este glossário define a linguagem ubíqua (*Ubiquitous Language*) do projeto Ta
 
 ### Soft Delete (Exclusão Lógica)
 * **Definição:** Remoção lógica do registro através do preenchimento do campo `deletedAt`. O registro permanece no banco para integridade e histórico, mas é ignorado em todas as consultas da API.
+* **Salvaguarda Hierárquica em `Board`:** Um quadro com tarefas ativas bloqueia a exclusão padrão (`409 Conflict` / `BOARD_HAS_ACTIVE_TASKS`), exigindo que o cliente esvazie o quadro ou confirme explicitamente a exclusão em cascata via `?cascade=true`.

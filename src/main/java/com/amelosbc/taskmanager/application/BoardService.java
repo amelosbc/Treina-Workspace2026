@@ -3,27 +3,36 @@ package com.amelosbc.taskmanager.application;
 import com.amelosbc.taskmanager.application.dto.BoardRequestDTO;
 import com.amelosbc.taskmanager.application.dto.BoardResponseDTO;
 import com.amelosbc.taskmanager.domain.Board;
+import com.amelosbc.taskmanager.domain.BoardNotEmptyException;
 import com.amelosbc.taskmanager.domain.BoardRepository;
+import com.amelosbc.taskmanager.domain.TaskRepository;
 import com.amelosbc.taskmanager.domain.User;
 import com.amelosbc.taskmanager.domain.UserRepository;
 import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Service layer responsible for Board business logic, tenant isolation, and soft delete.
+ * Service layer responsible for Board business logic, tenant isolation, and hybrid soft delete.
  */
 @Service
 public class BoardService {
 
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
 
-    public BoardService(BoardRepository boardRepository, UserRepository userRepository) {
+    public BoardService(
+            BoardRepository boardRepository,
+            UserRepository userRepository,
+            TaskRepository taskRepository
+    ) {
         this.boardRepository = boardRepository;
         this.userRepository = userRepository;
+        this.taskRepository = taskRepository;
     }
 
     /**
@@ -35,16 +44,6 @@ public class BoardService {
                 .stream()
                 .map(BoardResponseDTO::fromDomain)
                 .toList();
-    }
-
-    /**
-     * Retorna os detalhes de um quadro ativo pertencente ao usuário.
-     */
-    @Transactional(readOnly = true)
-    public BoardResponseDTO getBoardById(Long id, Long userId) {
-        Board board = boardRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Board not found with id: " + id));
-        return BoardResponseDTO.fromDomain(board);
     }
 
     /**
@@ -65,8 +64,7 @@ public class BoardService {
      */
     @Transactional
     public BoardResponseDTO updateBoard(Long id, BoardRequestDTO request, Long userId) {
-        Board board = boardRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Board not found with id: " + id));
+        Board board = findActiveBoardForUser(id, userId);
 
         board.setName(request.name());
         board.setDescription(request.description());
@@ -76,14 +74,29 @@ public class BoardService {
     }
 
     /**
-     * Realiza soft delete do quadro.
+     * Realiza soft delete híbrido do quadro:
+     * bloqueia com {@link BoardNotEmptyException} (409) se houver tarefas ativas e cascade=false;
+     * caso cascade=true ou não haja tarefas ativas, exclui o quadro (e em cascata suas tarefas ativas).
      */
     @Transactional
-    public void deleteBoard(Long id, Long userId) {
-        Board board = boardRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Board not found with id: " + id));
+    public void deleteBoard(Long id, Long userId, boolean cascade) {
+        Board board = findActiveBoardForUser(id, userId);
+        long activeTaskCount = taskRepository.countByBoardIdAndDeletedAtIsNull(id);
+
+        if (activeTaskCount > 0 && !cascade) {
+            throw new BoardNotEmptyException(id, activeTaskCount);
+        }
 
         board.markDeleted();
         boardRepository.save(board);
+
+        if (cascade && activeTaskCount > 0) {
+            taskRepository.softDeleteAllByBoardId(id, LocalDateTime.now());
+        }
+    }
+
+    private Board findActiveBoardForUser(Long id, Long userId) {
+        return boardRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Board not found with id: " + id));
     }
 }

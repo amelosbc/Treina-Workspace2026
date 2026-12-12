@@ -156,10 +156,10 @@ Conforme requisito do Ticket 06, todas as buscas e contagens normais devem ignor
 | `TaskRepository.findMaxPositionByBoardIdAndStatus(boardId, status)` | Sim (`AND t.deletedAt IS NULL`) | Garante que tarefas deletadas não inflam a próxima posição em `POST` ou o limite em `PATCH /move` |
 | `TaskRepository.findTasksWithFilters(boardId, status, priority)` | Sim (`AND t.deletedAt IS NULL`) | Usado por `GET /api/boards/{boardId}/tasks` |
 | `TaskRepository.countByBoardIdAndStatusAndDeletedAtIsNull(boardId, status)` | Sim *(adicionar)* | Contagem ativa por coluna (útil para métricas/testes) |
-| `TaskRepository.countByBoardIdAndDeletedAtIsNull(boardId)` | Sim *(adicionar)* | Contagem total de tarefas ativas no quadro |
+| `TaskRepository.countByBoardIdAndDeletedAtIsNull(boardId)` | Sim | Contagem total de tarefas ativas no quadro (já usada pelo contrato híbrido de exclusão de `Board`) |
 | Queries `@Modifying` de shift (`increment*` / `decrement*`) | Sim (`AND t.deletedAt IS NULL`) | Impede alteração de registros históricos deletados |
 | **Atenção — Legado `/api/tasks`:** `TaskService` legado (`findAll()`, `findById()`, `deleteById()`) | **Não** | Rotas legadas de `TaskController` não fazem soft delete nem filtram `deletedAt`; não devem ser usadas no fluxo Kanban (ou devem ser descontinuadas). |
-| **Atenção — `BoardService.deleteBoard` (Ticket 03):** | Parcial no código atual | `SPEC.md` Seção 4.1 prevê *"Soft delete do quadro e de suas tarefas associadas"*. Atualmente `BoardService.deleteBoard` marca apenas `board.markDeleted()`. Embora `existsByIdAndUserIdAndDeletedAtIsNull(boardId, userId)` já bloqueie o acesso via endpoints de tarefas, é recomendável em evolução futura propagar `deleted_at` para as tarefas do quadro ao deletar o quadro. |
+| **`BoardService.deleteBoard` (Opção C — Híbrida):** | Sim | Por padrão (`cascade=false`), bloqueia com `409 Conflict` (`BOARD_HAS_ACTIVE_TASKS`) se `countByBoardIdAndDeletedAtIsNull(boardId) > 0`; com `?cascade=true`, propaga `deleted_at` apenas para tarefas com `deletedAt IS NULL`. |
 
 ---
 

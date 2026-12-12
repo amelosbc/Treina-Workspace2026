@@ -4,7 +4,9 @@ import com.amelosbc.taskmanager.application.dto.BoardRequestDTO;
 import com.amelosbc.taskmanager.domain.Board;
 import com.amelosbc.taskmanager.domain.BoardRepository;
 import com.amelosbc.taskmanager.domain.Task;
+import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskRepository;
+import com.amelosbc.taskmanager.domain.TaskStatus;
 import com.amelosbc.taskmanager.domain.User;
 import com.amelosbc.taskmanager.domain.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -188,5 +191,57 @@ public class BoardControllerTest {
         assertTrue(tasks.stream().anyMatch(t -> t.getTitle().equals("Bem-vindo ao seu Kanban!")));
         assertTrue(tasks.stream().anyMatch(t -> t.getTitle().equals("Arraste os cartões entre as colunas")));
         assertTrue(tasks.stream().anyMatch(t -> t.getTitle().equals("Conclua suas metas dos estudos DIO!")));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/boards/{id} com tarefas ativas e sem cascade=true deve retornar 409 Conflict")
+    void shouldRejectDeleteWhenBoardHasActiveTasksWithoutCascade() throws Exception {
+        Task activeTask1 = taskRepository.save(new Task(boardA, "Task Ativa 1", "Desc 1", TaskStatus.TO_DO, TaskPriority.MEDIUM, 0));
+        Task activeTask2 = taskRepository.save(new Task(boardA, "Task Ativa 2", "Desc 2", TaskStatus.IN_PROGRESS, TaskPriority.HIGH, 0));
+
+        mockMvc.perform(delete("/api/boards/" + boardA.getId())
+                .header("X-Mock-User", "clerk-user-a"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status", is(409)))
+                .andExpect(jsonPath("$.code", is("BOARD_HAS_ACTIVE_TASKS")))
+                .andExpect(jsonPath("$.activeTaskCount", is(2)));
+
+        Board unchangedBoard = boardRepository.findById(boardA.getId()).orElseThrow();
+        assertNull(unchangedBoard.getDeletedAt());
+        assertNull(taskRepository.findById(activeTask1.getId()).orElseThrow().getDeletedAt());
+        assertNull(taskRepository.findById(activeTask2.getId()).orElseThrow().getDeletedAt());
+    }
+
+    @Test
+    @DisplayName("DELETE /api/boards/{id}?cascade=true deve fazer soft delete do quadro e das tarefas ativas preservando histórico prévio")
+    void shouldCascadeSoftDeleteBoardAndActiveTasksWhenCascadeTrue() throws Exception {
+        Task activeTask = taskRepository.save(new Task(boardA, "Task Ativa", "Desc", TaskStatus.TO_DO, TaskPriority.MEDIUM, 0));
+        Task alreadyDeletedTask = new Task(boardA, "Task Já Excluída", "Histórico", TaskStatus.DONE, TaskPriority.LOW, 0);
+        LocalDateTime originalDeletedAt = LocalDateTime.of(2026, 1, 10, 12, 0);
+        alreadyDeletedTask.setDeletedAt(originalDeletedAt);
+        alreadyDeletedTask = taskRepository.save(alreadyDeletedTask);
+
+        mockMvc.perform(delete("/api/boards/" + boardA.getId())
+                .param("cascade", "true")
+                .header("X-Mock-User", "clerk-user-a"))
+                .andExpect(status().isNoContent());
+
+        assertNotNull(boardRepository.findById(boardA.getId()).orElseThrow().getDeletedAt());
+        assertNotNull(taskRepository.findById(activeTask.getId()).orElseThrow().getDeletedAt());
+        assertEquals(originalDeletedAt, taskRepository.findById(alreadyDeletedTask.getId()).orElseThrow().getDeletedAt());
+    }
+
+    @Test
+    @DisplayName("DELETE /api/boards/{id} sem cascade deve permitir exclusão se houver apenas tarefas já soft-deleted")
+    void shouldAllowDeleteWithoutCascadeWhenBoardOnlyHasSoftDeletedTasks() throws Exception {
+        Task deletedTask = new Task(boardA, "Task Antiga", "Já deletada", TaskStatus.TO_DO, TaskPriority.LOW, 0);
+        deletedTask.markDeleted();
+        taskRepository.save(deletedTask);
+
+        mockMvc.perform(delete("/api/boards/" + boardA.getId())
+                .header("X-Mock-User", "clerk-user-a"))
+                .andExpect(status().isNoContent());
+
+        assertNotNull(boardRepository.findById(boardA.getId()).orElseThrow().getDeletedAt());
     }
 }

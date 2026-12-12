@@ -106,6 +106,11 @@ Para manter histórico e permitir recuperação de dados:
 * As entidades `Board` e `Task` possuem a coluna `deleted_at TIMESTAMP NULL`.
 * Os repositórios executam consultas padrão filtrando `WHERE deleted_at IS NULL`.
 * O método `delete()` faz um *update* preenchendo `deleted_at = LocalDateTime.now()`.
+* **Regra Híbrida na Exclusão de Quadros (Frontend Integration Contract):**
+  * `DELETE /api/boards/{id}` (com `cascade=false` por padrão) verifica se existem tarefas ativas (`deleted_at IS NULL`) vinculadas ao quadro.
+  * Caso existam tarefas ativas e `cascade=false`, lança `BoardNotEmptyException` (tratada como `409 Conflict` com `{ "code": "BOARD_HAS_ACTIVE_TASKS", "activeTaskCount": N }`), permitindo ao frontend exibir uma confirmação explícita ao usuário.
+  * Caso o usuário confirme (`DELETE /api/boards/{id}?cascade=true`), o quadro e todas as suas tarefas ativas recebem `deleted_at = now()` dentro da mesma transação `@Transactional` (preservando o `deleted_at` original de tarefas já excluídas anteriormente).
+  * Tarefas já marcadas com `deleted_at != null` não bloqueiam a exclusão de um quadro vazio.
 
 ---
 

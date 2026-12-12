@@ -14,7 +14,7 @@ O **TaskManager** é uma API REST desenvolvida em **Spring Boot (Java 21)** volt
 | **Sincronização de Usuários** | JIT Sync + Onboarding | Na primeira requisição, cria o `User` local e um quadro inicial `"Meu Primeiro Quadro"` com 3 tarefas de boas-vindas. |
 | **Banco de Dados** | H2 em arquivo local (`jdbc:h2:file:./data/taskdb`) | Dados persistem entre reinicializações sem dependência de Docker. |
 | **Reordenação Kanban** | Reordenação Densa (Shift) | Posições inteiras contíguas (`0, 1, 2...`). Atualizações com shift em lote transacional. (Ver ADR-0002) |
-| **Estrutura de Exclusão** | Soft Delete | Registros contêm `deleted_at` para histórico e auditoria. |
+| **Estrutura de Exclusão** | Soft Delete (Híbrido em Boards) | Registros contêm `deleted_at` para histórico e auditoria. Excluir um `Board` com tarefas ativas exige confirmação explícita (`?cascade=true`); caso contrário retorna `409 Conflict`. |
 | **Documentação da API** | SpringDoc OpenAPI (Swagger UI) | Rotas `/swagger-ui/**`, `/api-docs/**` e `/h2-console/**` públicas em desenvolvimento. |
 
 ---
@@ -71,7 +71,10 @@ erDiagram
 - `GET /api/boards/{id}` - Obtém o quadro com suas tarefas ativas agrupadas pelas 4 colunas de status.
 - `POST /api/boards` - Cria um novo quadro.
 - `PUT /api/boards/{id}` - Atualiza metadados do quadro (nome, descrição).
-- `DELETE /api/boards/{id}` - Soft delete do quadro e de suas tarefas associadas.
+- `DELETE /api/boards/{id}?cascade=false` - Soft delete híbrido do quadro:
+  - Se o quadro não possuir tarefas ativas (`deleted_at IS NULL`), realiza o soft delete e retorna `204 No Content`.
+  - Se possuir tarefas ativas e `cascade=false` (padrão), bloqueia a exclusão retornando `409 Conflict` com `{ "code": "BOARD_HAS_ACTIVE_TASKS", "activeTaskCount": N, "message": "..." }` para que o frontend solicite confirmação.
+  - Se `cascade=true`, realiza o soft delete do quadro e de todas as suas tarefas ativas em cascata, retornando `204 No Content`.
 
 ### 4.2. Tarefas (Tasks)
 - `GET /api/boards/{boardId}/tasks` - Lista tarefas de um quadro com filtros opcionais (`?status=IN_PROGRESS&priority=HIGH`).
