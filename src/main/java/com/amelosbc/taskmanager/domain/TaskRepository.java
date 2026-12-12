@@ -59,6 +59,24 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     long countByBoardIdAndDeletedAtIsNull(Long boardId);
 
     /**
+     * Conta quantas tarefas ativas (deletedAt IS NULL) existem em uma coluna específica de um quadro.
+     */
+    long countByBoardIdAndStatusAndDeletedAtIsNull(Long boardId, TaskStatus status);
+
+    /**
+     * Decrementa em 1 a posição de todas as tarefas ativas na mesma coluna
+     * que estavam abaixo de uma posição removida ou movida, fechando a lacuna.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.position = t.position - 1, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.status = :status " +
+           "AND t.position > :deletedPosition AND t.deletedAt IS NULL")
+    int decrementPositionsAfter(@Param("boardId") Long boardId,
+                                @Param("status") TaskStatus status,
+                                @Param("deletedPosition") Integer deletedPosition,
+                                @Param("now") LocalDateTime now);
+
+    /**
      * Realiza soft delete em lote de todas as tarefas ativas de um quadro,
      * preservando o deletedAt original de tarefas já excluídas anteriormente.
      */

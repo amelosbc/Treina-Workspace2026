@@ -5,6 +5,7 @@ import com.amelosbc.taskmanager.application.dto.BoardKanbanViewDTO;
 import com.amelosbc.taskmanager.application.dto.CurrentUserContext;
 import com.amelosbc.taskmanager.application.dto.TaskCreateRequestDTO;
 import com.amelosbc.taskmanager.application.dto.TaskDetailResponseDTO;
+import com.amelosbc.taskmanager.application.dto.TaskUpdateRequestDTO;
 import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskStatus;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,9 +16,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -107,5 +110,41 @@ public class BoardTaskController {
 
         TaskDetailResponseDTO task = taskService.getTaskDetail(boardId, taskId, currentUser.userId());
         return ResponseEntity.ok(task);
+    }
+
+    @PutMapping("/tasks/{taskId}")
+    @Operation(summary = "Atualizar dados de uma tarefa",
+               description = "Atualiza título, descrição, prioridade e data limite de uma tarefa ativa pertencente ao quadro. Status e posição são alterados exclusivamente via PATCH /move.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Tarefa atualizada com sucesso"),
+        @ApiResponse(responseCode = "400", description = "Dados inválidos (ex.: título em branco ou prioridade inválida)"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "404", description = "Quadro ou tarefa não encontrada, deletada ou pertence a outro usuário")
+    })
+    public ResponseEntity<TaskDetailResponseDTO> updateTask(
+            @PathVariable Long boardId,
+            @PathVariable Long taskId,
+            @Valid @RequestBody TaskUpdateRequestDTO requestDTO,
+            @AuthenticationPrincipal CurrentUserContext currentUser) {
+
+        TaskDetailResponseDTO updated = taskService.updateTaskInBoard(boardId, taskId, requestDTO, currentUser.userId());
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/tasks/{taskId}")
+    @Operation(summary = "Excluir tarefa (Soft Delete)",
+               description = "Marca a tarefa como excluída (deleted_at) e decrementa a posição das tarefas subsequentes na mesma coluna.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Tarefa excluída com sucesso"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado"),
+        @ApiResponse(responseCode = "404", description = "Quadro ou tarefa não encontrada, já deletada ou pertence a outro usuário")
+    })
+    public ResponseEntity<Void> deleteTask(
+            @PathVariable Long boardId,
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal CurrentUserContext currentUser) {
+
+        taskService.deleteTaskInBoard(boardId, taskId, currentUser.userId());
+        return ResponseEntity.noContent().build();
     }
 }
