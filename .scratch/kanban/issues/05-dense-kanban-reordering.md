@@ -5,12 +5,13 @@ Criar o endpoint `PATCH /api/boards/{boardId}/tasks/{taskId}/move` que permite m
 
 **Blocked by:** 04: Cartões do Kanban — Criação e Visualização Agrupada
 
-**Status:** ready-for-agent
+**Status:** done ✅
+**Commit:** `362c9b7`
 
-- [ ] Criar DTO `MoveTaskDTO` com campos `newStatus` (opcional) e `newPosition` (obrigatório, >= 0).
-- [ ] Implementar serviço de reordenação com shift transacional:
+- [x] Criar DTO `MoveTaskDTO` com campos `newStatus` (opcional) e `newPosition` (obrigatório, >= 0).
+- [x] Implementar serviço de reordenação com shift transacional:
   - Na coluna origem: decrementar posições de quem estava abaixo da tarefa movida.
   - Na coluna destino: incrementar posições de quem está na posição alvo ou posterior.
   - Atualizar status e posição do item movido.
-- [ ] Implementar endpoint `PATCH /api/boards/{boardId}/tasks/{taskId}/move` no Controller.
-- [ ] Testes unitários exaustivos cobrindo: mover dentro da mesma coluna (para cima/para baixo) e mover entre colunas diferentes.
+- [x] Implementar endpoint `PATCH /api/boards/{boardId}/tasks/{taskId}/move` no Controller.
+- [x] Testes unitários exaustivos cobrindo: mover dentro da mesma coluna (para cima/para baixo) e mover entre colunas diferentes.

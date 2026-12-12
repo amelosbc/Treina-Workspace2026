@@ -5,10 +5,11 @@ Endpoints para atualização completa dos campos da tarefa (`PUT /api/boards/{bo
 
 **Blocked by:** 04: Cartões do Kanban — Criação e Visualização Agrupada
 
-**Status:** ready-for-agent
+**Status:** done ✅
+**Commit:** `2421bd6`
 
-- [ ] Implementar endpoint `PUT /api/boards/{boardId}/tasks/{taskId}` para atualizar título, descrição, prioridade e data limite.
-- [ ] Implementar endpoint `DELETE /api/boards/{boardId}/tasks/{taskId}` marcando `deleted_at = now()`.
-- [ ] Ao deletar, decrementar as posições das tarefas que estavam abaixo da excluída na mesma coluna.
-- [ ] Garantir que tarefas com `deleted_at != null` são ignoradas em buscas normais e contagens.
-- [ ] Testes de integração validando a edição e a integridade de posições após exclusão lógica.
+- [x] Implementar endpoint `PUT /api/boards/{boardId}/tasks/{taskId}` para atualizar título, descrição, prioridade e data limite.
+- [x] Implementar endpoint `DELETE /api/boards/{boardId}/tasks/{taskId}` marcando `deleted_at = now()`.
+- [x] Ao deletar, decrementar as posições das tarefas que estavam abaixo da excluída na mesma coluna.
+- [x] Garantir que tarefas com `deleted_at != null` são ignoradas em buscas normais e contagens.
+- [x] Testes de integração validando a edição e a integridade de posições após exclusão lógica.

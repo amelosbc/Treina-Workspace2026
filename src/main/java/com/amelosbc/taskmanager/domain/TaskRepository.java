@@ -64,19 +64,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     long countByBoardIdAndStatusAndDeletedAtIsNull(Long boardId, TaskStatus status);
 
     /**
-     * Decrementa em 1 a posição de todas as tarefas ativas na mesma coluna
-     * que estavam abaixo de uma posição removida ou movida, fechando a lacuna.
-     */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE Task t SET t.position = t.position - 1, t.updatedAt = :now " +
-           "WHERE t.board.id = :boardId AND t.status = :status " +
-           "AND t.position > :deletedPosition AND t.deletedAt IS NULL")
-    int decrementPositionsAfter(@Param("boardId") Long boardId,
-                                @Param("status") TaskStatus status,
-                                @Param("deletedPosition") Integer deletedPosition,
-                                @Param("now") LocalDateTime now);
-
-    /**
      * Realiza soft delete em lote de todas as tarefas ativas de um quadro,
      * preservando o deletedAt original de tarefas já excluídas anteriormente.
      */
@@ -84,4 +71,56 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("UPDATE Task t SET t.deletedAt = :now, t.updatedAt = :now " +
            "WHERE t.board.id = :boardId AND t.deletedAt IS NULL")
     int softDeleteAllByBoardId(@Param("boardId") Long boardId, @Param("now") LocalDateTime now);
+
+    /**
+     * Intracoluna (subindo): desloca +1 as tarefas no intervalo [newPosition, oldPosition - 1].
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.position = t.position + 1, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.status = :status " +
+           "AND t.position >= :newPosition AND t.position < :oldPosition " +
+           "AND t.deletedAt IS NULL")
+    int incrementPositionsInRange(@Param("boardId") Long boardId,
+                                  @Param("status") TaskStatus status,
+                                  @Param("newPosition") int newPosition,
+                                  @Param("oldPosition") int oldPosition,
+                                  @Param("now") LocalDateTime now);
+
+    /**
+     * Intracoluna (descendo): desloca -1 as tarefas no intervalo [oldPosition + 1, newPosition].
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.position = t.position - 1, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.status = :status " +
+           "AND t.position > :oldPosition AND t.position <= :newPosition " +
+           "AND t.deletedAt IS NULL")
+    int decrementPositionsInRange(@Param("boardId") Long boardId,
+                                  @Param("status") TaskStatus status,
+                                  @Param("oldPosition") int oldPosition,
+                                  @Param("newPosition") int newPosition,
+                                  @Param("now") LocalDateTime now);
+
+    /**
+     * Intercoluna (origem) e Soft Delete: fecha a lacuna decrementando posições > position.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.position = t.position - 1, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.status = :status " +
+           "AND t.position > :position AND t.deletedAt IS NULL")
+    int decrementPositionsAfter(@Param("boardId") Long boardId,
+                                @Param("status") TaskStatus status,
+                                @Param("position") int position,
+                                @Param("now") LocalDateTime now);
+
+    /**
+     * Intercoluna (destino): abre espaço incrementando posições >= targetPosition.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Task t SET t.position = t.position + 1, t.updatedAt = :now " +
+           "WHERE t.board.id = :boardId AND t.status = :status " +
+           "AND t.position >= :targetPosition AND t.deletedAt IS NULL")
+    int incrementPositionsFrom(@Param("boardId") Long boardId,
+                               @Param("status") TaskStatus status,
+                               @Param("targetPosition") int targetPosition,
+                               @Param("now") LocalDateTime now);
 }
