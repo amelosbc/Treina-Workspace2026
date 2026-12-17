@@ -8,7 +8,7 @@ import com.amelosbc.taskmanager.domain.BoardRepository;
 import com.amelosbc.taskmanager.domain.TaskRepository;
 import com.amelosbc.taskmanager.domain.User;
 import com.amelosbc.taskmanager.domain.UserRepository;
-import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
+import com.amelosbc.taskmanager.domain.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

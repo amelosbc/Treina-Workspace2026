@@ -10,7 +10,7 @@ O **TaskManager** é uma API REST desenvolvida em **Spring Boot (Java 21)** volt
 | Área | Decisão | Detalhe |
 |---|---|---|
 | **Linguagem & Framework** | Java 21 LTS + Spring Boot 3.4.1 | Clean Architecture (Domain, Application, Infrastructure). |
-| **Autenticação** | Clerk com OTP + Dev Mock | Em prod: JWT validado via JWKS. Em `dev`: header opcional `X-Mock-User` para testes no Swagger/Postman. (Ver ADR-0001) |
+| **Autenticação** | Clerk com OTP + Dev Mock | Em prod: JWT validado via JWKS. Em `dev`: header opcional `X-Mock-User` para testes no Swagger/Postman. (Ver ADR-0001) **Status atual:** apenas o mock está implementado; a validação JWT está pendente (ADR-0003, ticket 07). |
 | **Sincronização de Usuários** | JIT Sync + Onboarding | Na primeira requisição, cria o `User` local e um quadro inicial `"Meu Primeiro Quadro"` com 3 tarefas de boas-vindas. |
 | **Banco de Dados** | H2 em arquivo local (`jdbc:h2:file:./data/taskdb`) | Dados persistem entre reinicializações sem dependência de Docker. |
 | **Reordenação Kanban** | Reordenação Densa (Shift) | Posições inteiras contíguas (`0, 1, 2...`). Atualizações com shift em lote transacional. (Ver ADR-0002) |

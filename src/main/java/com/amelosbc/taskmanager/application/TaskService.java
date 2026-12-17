@@ -11,7 +11,7 @@ import com.amelosbc.taskmanager.domain.Task;
 import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskRepository;
 import com.amelosbc.taskmanager.domain.TaskStatus;
-import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
+import com.amelosbc.taskmanager.domain.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

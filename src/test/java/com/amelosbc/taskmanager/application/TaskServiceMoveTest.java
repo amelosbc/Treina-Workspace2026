@@ -9,7 +9,7 @@ import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskRepository;
 import com.amelosbc.taskmanager.domain.TaskStatus;
 import com.amelosbc.taskmanager.domain.User;
-import com.amelosbc.taskmanager.infrastructure.ResourceNotFoundException;
+import com.amelosbc.taskmanager.domain.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

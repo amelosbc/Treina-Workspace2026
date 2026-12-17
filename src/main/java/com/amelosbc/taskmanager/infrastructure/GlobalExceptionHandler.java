@@ -1,6 +1,7 @@
 package com.amelosbc.taskmanager.infrastructure;
 
 import com.amelosbc.taskmanager.domain.BoardNotEmptyException;
+import com.amelosbc.taskmanager.domain.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
