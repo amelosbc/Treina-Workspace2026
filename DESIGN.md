@@ -50,6 +50,7 @@ graph TD
 | **Spring Security** | 6.x | Proteção de endpoints, Resource Server e validação de tokens JWT. |
 | **Clerk Auth** | SDK / JWKS | Gerenciamento de identidade, Magic Link e OTP no frontend. |
 | **H2 Database** | 2.3.x | Banco de dados relacional embarcado persistido em arquivo (`./data/taskdb`). |
+| **Flyway** | (gerenciado pelo Spring Boot) | Versionamento do schema por migrações em `src/main/resources/db/migration/`. Ver §4.3. |
 | **SpringDoc OpenAPI** | 2.7.0 | Especificação OpenAPI 3.0 e UI interativa Swagger. |
 | **Maven** | 3.9.9 | Gerenciamento de dependências e ciclo de vida do build. |
 | **JUnit 5 + Mockito** | Latest | Testes unitários e de integração com SpringBootTest e MockMvc. |
@@ -98,8 +99,17 @@ spring.datasource.url=jdbc:h2:file:./data/taskdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_E
 spring.datasource.driverClassName=org.h2.Driver
 spring.datasource.username=sa
 spring.datasource.password=
-spring.jpa.hibernate.ddl-auto=update
+spring.jpa.hibernate.ddl-auto=validate
+spring.flyway.enabled=true
 ```
+
+O schema **não** é mais alterado pelo Hibernate. As migrações do Flyway criam e evoluem o schema, e o Hibernate apenas valida que as entidades batem com ele (`validate`).
+
+### 4.3. Migrações de Schema (Flyway)
+- Os arquivos ficam em `src/main/resources/db/migration/` e seguem o padrão `V<n>__<descricao>.sql`.
+- A `V1__schema_inicial.sql` cria as tabelas `users`, `boards` e `tasks`, com seus índices.
+- **Regra:** uma migração já aplicada nunca é editada. Mudanças de schema entram como nova versão (`V2__...`, `V3__...`).
+- **Motivo da decisão:** com `ddl-auto=update`, o Hibernate não consegue adicionar colunas `NOT NULL` em tabelas que já têm dados. Isso fazia a aplicação falhar ao subir com um banco antigo.
 
 ### 4.2. Soft Delete
 Para manter histórico e permitir recuperação de dados:
@@ -156,3 +166,13 @@ src/main/java/com/amelosbc/taskmanager/
     ├── security/ (ClerkJwtFilter, DevMockAuthFilter, CurrentUserContext)
     └── controllers/ (BoardController, TaskController, GlobalExceptionHandler)
 ```
+
+> **Estado atual:** os controllers e o `GlobalExceptionHandler` ainda estão em `infrastructure/`, e não em `infrastructure/controllers/` como descrito acima. `ResourceNotFoundException` está em `domain/`, conforme a §1.
+
+---
+
+## 7. Estratégia de Testes e Ambiente Local
+
+- **Testes automatizados** (`mvn test`): unitários com Mockito e integração com `@SpringBootTest` e MockMvc. Usam o perfil `test`, com H2 em memória. O schema é criado pelas mesmas migrações do Flyway, então elas também são testadas.
+- **Ambiente local**: o perfil padrão usa o H2 em arquivo (`./data/taskdb`), e a autenticação é o mock `X-Mock-User`, restrito ao perfil `dev` pela decisão do ADR-0003.
+- **Como testar a API manualmente** (Swagger UI, Postman, `curl`, resolução de problemas): ver [docs/TESTING.md](docs/TESTING.md). Este documento descreve a estratégia; o guia traz os passos.
