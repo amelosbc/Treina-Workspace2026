@@ -1,0 +1,694 @@
+{
+  "info": {
+    "_postman_id": "08a64229-b227-48c8-9fad-56caa9469fdb",
+    "name": "TaskManager API",
+    "description": "Collection para testar a API TaskManager. Execute as pastas em ordem: 'Boards' e depois 'Tasks'. Autenticação dev via header X-Mock-User (perfil dev).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-Mock-User",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{mockUser}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "mockUser",
+      "value": "postman_user",
+      "type": "string"
+    },
+    {
+      "key": "boardId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Boards (quadros)",
+      "item": [
+        {
+          "name": "1. Listar quadros",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Criar quadro",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Estudos DIO\",\n  \"description\": \"Quadro criado pela collection\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "if (pm.response.code === 201 || pm.response.code === 200) { pm.collectionVariables.set('boardId', pm.response.json().id); } pm.test('status ok', () => pm.expect([200,201]).to.include(pm.response.code));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Obter quadro (kanban)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Atualizar quadro",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Estudos DIO (editado)\",\n  \"description\": \"Atualizado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tasks (tarefas do quadro)",
+      "item": [
+        {
+          "name": "1. Criar tarefa (TO_DO)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Estudar Spring Boot\",\n  \"description\": \"Capítulo 3\",\n  \"status\": \"TO_DO\",\n  \"priority\": \"HIGH\",\n  \"dueDate\": \"2026-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "if (pm.response.code === 201 || pm.response.code === 200) { pm.collectionVariables.set('taskId', pm.response.json().id); } pm.test('status ok', () => pm.expect([200,201]).to.include(pm.response.code));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Criar tarefa 2 (TO_DO)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Revisar PR\",\n  \"status\": \"TO_DO\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "if (pm.response.code === 201 || pm.response.code === 200) { pm.collectionVariables.set('taskId', pm.response.json().id); } pm.test('status ok', () => pm.expect([200,201]).to.include(pm.response.code));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Listar tarefas",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Listar tarefas filtradas",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks?status=TO_DO&priority=HIGH",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "TO_DO"
+                },
+                {
+                  "key": "priority",
+                  "value": "HIGH"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Obter tarefa",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Atualizar tarefa",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Estudar Spring Boot (editado)\",\n  \"description\": \"Capítulo 3 e 4\",\n  \"priority\": \"URGENT\",\n  \"dueDate\": \"2027-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Mover tarefa para IN_PROGRESS na posição 0",
+          "request": {
+            "method": "PATCH",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}",
+                "move"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"IN_PROGRESS\",\n  \"newPosition\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Mover tarefa para DONE na posição 0",
+          "request": {
+            "method": "PATCH",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}",
+                "move"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"DONE\",\n  \"newPosition\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Excluir tarefa (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('status 204', () => pm.response.to.have.status(204));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Obter tarefa excluída (espera 404)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('status 404', () => pm.response.to.have.status(404));"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Limpeza (executar por último)",
+      "item": [
+        {
+          "name": "1. Excluir quadro com tarefas ativas (espera 409)",
+          "request": {
+            "method": "DELETE",
+            "description": "Com tarefas ativas e sem cascade, deve retornar 409 BOARD_HAS_ACTIVE_TASKS. Execute depois da pasta Tasks.",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('status 409', () => pm.response.to.have.status(409));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Excluir quadro em cascata (espera 204)",
+          "request": {
+            "method": "DELETE",
+            "description": "Soft delete do quadro e das tarefas ativas.",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}?cascade=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ],
+              "query": [
+                {
+                  "key": "cascade",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('status 204', () => pm.response.to.have.status(204));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Obter quadro excluído (espera 404)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('status 404', () => pm.response.to.have.status(404));"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Legado /api/tasks (não usar em produção)",
+      "item": [
+        {
+          "name": "Listar tarefas legadas",
+          "request": {
+            "method": "GET",
+            "description": "Endpoint legado mantido por decisão (ticket 07). Não respeita soft delete nem isolamento por quadro.",
+            "url": {
+              "raw": "{{baseUrl}}/api/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
