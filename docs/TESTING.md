@@ -58,8 +58,9 @@ Na primeira requisição de um usuário novo, a aplicação cria automaticamente
 3. Execute as pastas **nesta ordem**:
    1. **Boards**: cria o quadro e salva `boardId`.
    2. **Tasks**: cria as tarefas, salva `taskId` e testa mover, editar e excluir.
-   3. **Limpeza**: tenta excluir o quadro com tarefa ativa (espera `409`) e depois exclui em cascata (espera `204`).
-   4. **Legado /api/tasks**: somente leitura, não usar em produção.
+   3. **Backlog**: cria tarefas no backlog (sem status e com `BACKLOG` explícito), vê o campo `backlog` do quadro, filtra por `BACKLOG`, move do backlog para `TO_DO` e de volta, testa o `400` sem posição e cria uma tarefa pelo endpoint legado. Salva `backlogTaskId`.
+   4. **Limpeza**: tenta excluir o quadro com tarefa ativa (espera `409`) e depois exclui em cascata (espera `204`).
+   5. **Legado /api/tasks**: listagem das tarefas dos seus quadros (o endpoint legado é mantido, mas cria no backlog do quadro padrão).
 
 A pasta **Limpeza** precisa ser a última. Antes dela, o quadro ainda tem tarefas ativas, então o `409` acontece.
 
@@ -84,6 +85,11 @@ curl -H "$H" -H 'Content-Type: application/json' \
   -d '{"title":"Estudar Spring","status":"TO_DO","priority":"HIGH"}' \
   $U/api/boards/2/tasks
 
+# Criar tarefa sem status: entra no fim do backlog do quadro 2
+curl -H "$H" -H 'Content-Type: application/json' \
+  -d '{"title":"Ideia ainda não priorizada"}' \
+  $U/api/boards/2/tasks
+
 # Mover tarefa 4 para IN_PROGRESS na posição 0
 curl -H "$H" -H 'Content-Type: application/json' -X PATCH \
   -d '{"newStatus":"IN_PROGRESS","newPosition":0}' \
@@ -96,11 +102,94 @@ curl -H "$H" -X DELETE $U/api/boards/2
 curl -H "$H" -X DELETE "$U/api/boards/2?cascade=true"
 ```
 
+### 6.1. Backlog: criação, visão, filtro e movimentação
+
+Cada quadro tem um backlog (status `BACKLOG`) separado das quatro colunas. Os exemplos usam o quadro `2` e as tarefas `10` e `11`; substitua pelos ids que a API devolver.
+
+**Criar no backlog.** Sem `status`, o padrão é `BACKLOG`; informar `"status":"BACKLOG"` tem o mesmo efeito. A tarefa entra na última posição do backlog (posições `0, 1, 2...`) e `completed` é `false`:
+
+```bash
+curl -H "$H" -H 'Content-Type: application/json' \
+  -d '{"title":"Ideia A","priority":"HIGH"}' $U/api/boards/2/tasks
+curl -H "$H" -H 'Content-Type: application/json' \
+  -d '{"title":"Ideia B","status":"BACKLOG"}' $U/api/boards/2/tasks
+```
+
+Resposta (`201`) da primeira, abreviada:
+
+```json
+{ "id": 10, "boardId": 2, "title": "Ideia A", "status": "BACKLOG", "priority": "HIGH",
+  "position": 0, "completed": false, "dueDate": null }
+```
+
+A segunda volta com `"id": 11` e `"position": 1`. Para criar direto no kanban, informe `TO_DO`, `IN_PROGRESS`, `IN_REVIEW` ou `DONE`.
+
+**Visão do quadro.** O backlog vem em um campo próprio, e `columns` continua com só as quatro colunas:
+
+```bash
+curl -H "$H" $U/api/boards/2
+```
+
+```json
+{ "boardId": 2, "boardName": "Estudos DIO", "boardDescription": "Quadro de estudos",
+  "columns": { "TO_DO": [], "IN_PROGRESS": [], "IN_REVIEW": [], "DONE": [] },
+  "backlog": [ { "id": 10, "status": "BACKLOG", "position": 0 }, { "id": 11, "status": "BACKLOG", "position": 1 } ] }
+```
+
+(Os itens aparecem abreviados aqui; a API devolve todos os campos da tarefa.)
+
+**Filtrar.** `status` aceita `BACKLOG`; `priority` também vale para o backlog:
+
+```bash
+curl -H "$H" "$U/api/boards/2/tasks?status=BACKLOG"
+curl -H "$H" "$U/api/boards/2/tasks?status=BACKLOG&priority=HIGH"
+```
+
+**Mover do backlog para uma coluna** (posição `0` de `TO_DO`). O backlog fecha a lacuna e a coluna de destino abre espaço:
+
+```bash
+curl -H "$H" -H 'Content-Type: application/json' -X PATCH \
+  -d '{"newStatus":"TO_DO","newPosition":0}' $U/api/boards/2/tasks/10/move
+```
+
+Resposta (`200`), abreviada: `{ "id": 10, "status": "TO_DO", "position": 0, "completed": false }`. A tarefa `11` passa a ocupar a posição `0` do backlog.
+
+**Devolver ao backlog** (posição `0`):
+
+```bash
+curl -H "$H" -H 'Content-Type: application/json' -X PATCH \
+  -d '{"newStatus":"BACKLOG","newPosition":0}' $U/api/boards/2/tasks/10/move
+```
+
+Posição acima do tamanho da área de destino é ajustada para o final. `newPosition` é sempre obrigatório: sem ele, mover de ou para `BACKLOG` retorna `400` com `fieldErrors.newPosition`:
+
+```bash
+curl -H "$H" -H 'Content-Type: application/json' -X PATCH \
+  -d '{"newStatus":"TO_DO"}' $U/api/boards/2/tasks/10/move
+```
+
+```json
+{ "status": 400, "error": "Bad Request",
+  "fieldErrors": { "newPosition": "A nova posição é obrigatória" } }
+```
+
+**Editar e excluir no backlog.** `PUT .../tasks/{id}` edita título, descrição, prioridade e prazo sem mover a tarefa. `DELETE .../tasks/{id}` exclui (soft delete) e fecha a lacuna das posições do backlog.
+
+**Excluir quadro.** Tarefas do backlog contam como ativas: um quadro só com backlog responde `409` (`BOARD_HAS_ACTIVE_TASKS`) sem `?cascade=true`, e a cascata exclui também o backlog.
+
+**Endpoint legado.** `POST /api/tasks` cria no backlog do quadro padrão (o quadro ativo mais antigo; se não houver, recria "Meu Primeiro Quadro"). Tarefa de outro usuário responde `404`:
+
+```bash
+curl -H "$H" -H 'Content-Type: application/json' \
+  -d '{"title":"Tarefa legada","description":"via /api/tasks","completed":false}' $U/api/tasks
+```
+
 **Respostas esperadas:**
 
 | Situação | Código |
 |---|---|
 | Sucesso de leitura ou atualização | `200` |
+| Movimentação sem `newPosition` ou com status inválido | `400` |
 | Criação | `201` |
 | Exclusão concluída | `204` |
 | Quadro com tarefas ativas, sem `cascade=true` | `409` |
@@ -122,7 +211,7 @@ O banco fica em `data/taskdb` e é ignorado pelo Git.
    ```
 3. Suba a aplicação de novo. O Flyway cria o schema do zero.
 
-**Mudanças futuras de schema:** nunca altere uma migração que já foi aplicada. Crie um novo arquivo na pasta de migrações, como `V2__descricao.sql`, com a alteração.
+**Mudanças futuras de schema:** nunca altere uma migração que já foi aplicada. Crie um novo arquivo na pasta de migrações, como `V3__descricao.sql`, com a alteração.
 
 ## 8. Testes automatizados
 
@@ -132,10 +221,11 @@ mvn test
 
 Os testes usam o perfil `test`, com H2 em memória (`jdbc:h2:mem:testdb`). Eles não tocam em `data/taskdb`. O schema é criado pelas mesmas migrações do Flyway, então os testes também validam as migrações.
 
-Estado atual: **78 testes**, todos passando.
+Estado atual: **105 testes**, todos passando (a mensagem de erro de migração `V2` que aparece no log vem do teste que verifica a rejeição de tarefa sem quadro, e é esperada).
 
 ## 9. Limitações conhecidas
 
 - **Autenticação:** só o mock está implementado. A validação do JWT do Clerk está pendente (ticket 07).
-- **Endpoints legados `/api/tasks`:** não respeitam soft delete nem isolamento por usuário. Decisão registrada no ticket 07.
+- **Endpoints legados `/api/tasks`:** respeitam soft delete e isolamento por usuário (tarefa de outro usuário responde `404`) e criam no backlog do quadro padrão. Não expõem status, prioridade nem posição; para isso, use os endpoints de quadro.
+- **Migração V2:** falha de propósito se o banco tiver tarefa sem quadro (legado). Associe ou exclua essas tarefas antes de subir; ver [DESIGN.md](../DESIGN.md) §4.3.
 - **Rota inexistente com o header `X-Mock-User`:** retorna `500` em vez de `404`.

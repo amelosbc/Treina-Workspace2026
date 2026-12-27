@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "08a64229-b227-48c8-9fad-56caa9469fdb",
     "name": "TaskManager API",
-    "description": "Collection para testar a API TaskManager. Execute as pastas em ordem: 'Boards' e depois 'Tasks'. Autenticação dev via header X-Mock-User (perfil dev).",
+    "description": "Collection para testar a API TaskManager. Execute as pastas em ordem: 'Boards', 'Tasks', 'Backlog' e por último 'Limpeza'. Autenticação dev via header X-Mock-User (perfil dev).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -43,6 +43,11 @@
     },
     {
       "key": "taskId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "backlogTaskId",
       "value": "",
       "type": "string"
     }
@@ -568,6 +573,336 @@
       ]
     },
     {
+      "name": "Backlog (execute depois de Tasks e antes de Limpeza)",
+      "item": [
+        {
+          "name": "1. Criar tarefa sem status (entra no backlog)",
+          "request": {
+            "method": "POST",
+            "description": "Sem o campo status, o padrão é BACKLOG. A tarefa entra na última posição do backlog do quadro.",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ideia ainda não priorizada\",\n  \"description\": \"Sem status: entra no fim do backlog\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.collectionVariables.set('backlogTaskId', pm.response.json().id); pm.test('201', () => pm.response.to.have.status(201)); pm.test('status BACKLOG, completed false', () => { const j = pm.response.json(); pm.expect(j.status).to.eql('BACKLOG'); pm.expect(j.completed).to.eql(false); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Criar tarefa com status BACKLOG explícito",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Segunda ideia\",\n  \"status\": \"BACKLOG\",\n  \"priority\": \"LOW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('201', () => pm.response.to.have.status(201)); pm.test('status BACKLOG', () => pm.expect(pm.response.json().status).to.eql('BACKLOG'));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Obter quadro (campo backlog separado)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200)); pm.test('4 colunas e backlog separado', () => { const j = pm.response.json(); pm.expect(Object.keys(j.columns)).to.have.members(['TO_DO','IN_PROGRESS','IN_REVIEW','DONE']); pm.expect(j.columns).to.not.have.property('BACKLOG'); pm.expect(j.backlog).to.be.an('array'); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Listar tarefas filtrando por status BACKLOG",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks?status=BACKLOG",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "BACKLOG"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200)); pm.test('só BACKLOG', () => pm.response.json().forEach(t => pm.expect(t.status).to.eql('BACKLOG')));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Mover do backlog para TO_DO na posição 0",
+          "request": {
+            "method": "PATCH",
+            "description": "Sai do backlog (que fecha a lacuna) e entra na posição 0 da coluna TO_DO (que desloca as demais).",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{backlogTaskId}}/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{backlogTaskId}}",
+                "move"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"TO_DO\",\n  \"newPosition\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200)); pm.test('TO_DO, posição 0', () => { const j = pm.response.json(); pm.expect(j.status).to.eql('TO_DO'); pm.expect(j.position).to.eql(0); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Devolver a tarefa para o backlog na posição 0",
+          "request": {
+            "method": "PATCH",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{backlogTaskId}}/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{backlogTaskId}}",
+                "move"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"BACKLOG\",\n  \"newPosition\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('200', () => pm.response.to.have.status(200)); pm.test('BACKLOG, posição 0, completed false', () => { const j = pm.response.json(); pm.expect(j.status).to.eql('BACKLOG'); pm.expect(j.position).to.eql(0); pm.expect(j.completed).to.eql(false); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Mover sem posição (espera 400)",
+          "request": {
+            "method": "PATCH",
+            "description": "newPosition é sempre obrigatório, inclusive ao mover de ou para BACKLOG.",
+            "url": {
+              "raw": "{{baseUrl}}/api/boards/{{boardId}}/tasks/{{backlogTaskId}}/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "boards",
+                "{{boardId}}",
+                "tasks",
+                "{{backlogTaskId}}",
+                "move"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"TO_DO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('400 com fieldErrors.newPosition', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().fieldErrors).to.have.property('newPosition'); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Criar tarefa pelo endpoint legado (cai no backlog do quadro padrão)",
+          "request": {
+            "method": "POST",
+            "description": "O endpoint legado cria a tarefa no backlog do quadro padrão (quadro ativo mais antigo do usuário). Ela aparece no campo backlog desse quadro.",
+            "url": {
+              "raw": "{{baseUrl}}/api/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tasks"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tarefa legada\",\n  \"description\": \"Criada pelo /api/tasks\",\n  \"completed\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test('201', () => pm.response.to.have.status(201));"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Limpeza (executar por último)",
       "item": [
         {
@@ -666,7 +1001,7 @@
           "name": "Listar tarefas legadas",
           "request": {
             "method": "GET",
-            "description": "Endpoint legado mantido por decisão (ticket 07). Não respeita soft delete nem isolamento por quadro.",
+            "description": "Endpoint legado: lista só as tarefas ativas dos quadros do próprio usuário. Cria no backlog do quadro padrão.",
             "url": {
               "raw": "{{baseUrl}}/api/tasks",
               "host": [
