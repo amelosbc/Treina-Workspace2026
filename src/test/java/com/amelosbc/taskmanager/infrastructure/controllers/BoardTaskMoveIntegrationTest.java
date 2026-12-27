@@ -476,4 +476,134 @@ class BoardTaskMoveIntegrationTest {
                                 """))
                 .andExpect(status().isUnauthorized());
     }
+
+    private String moveBody(String status, Integer position) {
+        List<String> fields = new java.util.ArrayList<>();
+        if (status != null) {
+            fields.add("\"newStatus\": \"" + status + "\"");
+        }
+        if (position != null) {
+            fields.add("\"newPosition\": " + position);
+        }
+        return "{" + String.join(",", fields) + "}";
+    }
+
+    private List<Task> ordered(Board board, TaskStatus status) {
+        return taskRepository.findAllByBoardIdAndStatusAndDeletedAtIsNullOrderByPositionAsc(board.getId(), status);
+    }
+
+    @Test
+    @DisplayName("IT-M14: Backlog -> meio de coluna desloca destino e fecha lacuna no backlog")
+    void shouldMoveFromBacklogToMiddleOfColumn() throws Exception {
+        saveTask(aliceBoard, "T0", TaskStatus.TO_DO, 0);
+        saveTask(aliceBoard, "T1", TaskStatus.TO_DO, 1);
+        saveTask(aliceBoard, "B0", TaskStatus.BACKLOG, 0);
+        Task b1 = saveTask(aliceBoard, "B1", TaskStatus.BACKLOG, 1);
+        saveTask(aliceBoard, "B2", TaskStatus.BACKLOG, 2);
+
+        mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), b1.getId())
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(moveBody("TO_DO", 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("TO_DO"))
+                .andExpect(jsonPath("$.position").value(1));
+
+        assertThat(ordered(aliceBoard, TaskStatus.TO_DO)).extracting(Task::getTitle).containsExactly("T0", "B1", "T1");
+        assertThat(ordered(aliceBoard, TaskStatus.TO_DO)).extracting(Task::getPosition).containsExactly(0, 1, 2);
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B0", "B2");
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getPosition).containsExactly(0, 1);
+    }
+
+    @Test
+    @DisplayName("IT-M15: Coluna -> backlog fecha lacuna na origem e insere na posição informada do backlog")
+    void shouldMoveFromColumnToBacklogPosition() throws Exception {
+        saveTask(aliceBoard, "T0", TaskStatus.IN_PROGRESS, 0);
+        Task t1 = saveTask(aliceBoard, "T1", TaskStatus.IN_PROGRESS, 1);
+        saveTask(aliceBoard, "T2", TaskStatus.IN_PROGRESS, 2);
+        saveTask(aliceBoard, "B0", TaskStatus.BACKLOG, 0);
+        saveTask(aliceBoard, "B1", TaskStatus.BACKLOG, 1);
+
+        mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), t1.getId())
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(moveBody("BACKLOG", 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("BACKLOG"))
+                .andExpect(jsonPath("$.position").value(1));
+
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B0", "T1", "B1");
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getPosition).containsExactly(0, 1, 2);
+        assertThat(ordered(aliceBoard, TaskStatus.IN_PROGRESS)).extracting(Task::getTitle).containsExactly("T0", "T2");
+        assertThat(ordered(aliceBoard, TaskStatus.IN_PROGRESS)).extracting(Task::getPosition).containsExactly(0, 1);
+    }
+
+    @Test
+    @DisplayName("IT-M16: Reordenar dentro do backlog (com e sem newStatus) mantém posições densas")
+    void shouldReorderWithinBacklog() throws Exception {
+        Task b0 = saveTask(aliceBoard, "B0", TaskStatus.BACKLOG, 0);
+        saveTask(aliceBoard, "B1", TaskStatus.BACKLOG, 1);
+        Task b2 = saveTask(aliceBoard, "B2", TaskStatus.BACKLOG, 2);
+        saveTask(aliceBoard, "T0", TaskStatus.TO_DO, 0);
+
+        moveTask(aliceBoard.getId(), b0.getId(), moveBody("BACKLOG", 2));
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B1", "B2", "B0");
+
+        moveTask(aliceBoard.getId(), b2.getId(), moveBody(null, 0));
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B2", "B1", "B0");
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getPosition).containsExactly(0, 1, 2);
+        assertThat(ordered(aliceBoard, TaskStatus.TO_DO)).extracting(Task::getPosition).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("IT-M17: Mover de/para BACKLOG sem posição ou com posição inválida retorna 400 e não altera nada")
+    void shouldReturn400WhenBacklogMoveHasMissingOrInvalidPosition() throws Exception {
+        Task backlogTask = saveTask(aliceBoard, "B0", TaskStatus.BACKLOG, 0);
+        Task columnTask = saveTask(aliceBoard, "T0", TaskStatus.TO_DO, 0);
+
+        for (String body : List.of(moveBody("TO_DO", null), moveBody("TO_DO", -1))) {
+            mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), backlogTask.getId())
+                            .header("X-Mock-User", "clerk_alice")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.newPosition").exists());
+        }
+        for (String body : List.of(moveBody("BACKLOG", null), moveBody("BACKLOG", -1))) {
+            mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), columnTask.getId())
+                            .header("X-Mock-User", "clerk_alice")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.newPosition").exists());
+        }
+
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B0");
+        assertThat(ordered(aliceBoard, TaskStatus.TO_DO)).extracting(Task::getTitle).containsExactly("T0");
+    }
+
+    @Test
+    @DisplayName("IT-M18: Posição acima do tamanho da área de destino faz clamping (backlog e coluna)")
+    void shouldClampPositionInBacklogAndColumn() throws Exception {
+        Task t0 = saveTask(aliceBoard, "T0", TaskStatus.TO_DO, 0);
+        saveTask(aliceBoard, "B0", TaskStatus.BACKLOG, 0);
+        Task b1 = saveTask(aliceBoard, "B1", TaskStatus.BACKLOG, 1);
+
+        mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), t0.getId())
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(moveBody("BACKLOG", 99)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.position").value(2));
+
+        mockMvc.perform(patch("/api/boards/{boardId}/tasks/{taskId}/move", aliceBoard.getId(), b1.getId())
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(moveBody("TO_DO", 99)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.position").value(0));
+
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getTitle).containsExactly("B0", "T0");
+        assertThat(ordered(aliceBoard, TaskStatus.BACKLOG)).extracting(Task::getPosition).containsExactly(0, 1);
+    }
 }
