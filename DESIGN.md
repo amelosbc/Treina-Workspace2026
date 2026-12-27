@@ -109,6 +109,11 @@ O schema **não** é mais alterado pelo Hibernate. As migrações do Flyway cria
 - Os arquivos ficam em `src/main/resources/db/migration/` e seguem o padrão `V<n>__<descricao>.sql`.
 - A `V1__schema_inicial.sql` cria as tabelas `users`, `boards` e `tasks`, com seus índices.
 - **Regra:** uma migração já aplicada nunca é editada. Mudanças de schema entram como nova versão (`V2__...`, `V3__...`).
+- A `V2__Backlog_e_vinculo_obrigatorio_com_quadro` é uma migração **Java** (`src/main/java/db/migration/`, classe `BaseJavaMigration` do Flyway), e não SQL. Ela faz três coisas, em ordem:
+  1. Falha com mensagem clara se existir alguma tarefa com `board_id IS NULL`. Não atribui quadros automaticamente (decisão do ADR-0004: sem dados de produção, melhor parar do que adivinhar). Antes de aplicar em um banco com dados, associe ou exclua essas tarefas.
+  2. Recria a restrição `CHECK` de status como `ck_tasks_status`, incluindo `BACKLOG`. Ela é escrita em Java porque a `CHECK` criada pela V1 não tem nome, e o nome gerado pelo H2 não é estável: a migração localiza a restrição antiga pelo catálogo (`INFORMATION_SCHEMA`) e a remove antes de criar a nova.
+  3. Torna `tasks.board_id` `NOT NULL`.
+- **Vínculo obrigatório:** "toda tarefa pertence a um quadro" é garantido pelo schema (coluna `NOT NULL`) e não só pela aplicação. O endpoint legado `/api/tasks` respeita a regra criando no backlog do quadro padrão do usuário (ver [SPEC.md](SPEC.md) §4.3).
 - **Motivo da decisão:** com `ddl-auto=update`, o Hibernate não consegue adicionar colunas `NOT NULL` em tabelas que já têm dados. Isso fazia a aplicação falhar ao subir com um banco antigo.
 
 ### 4.2. Soft Delete
@@ -138,6 +143,21 @@ Tarefa Movida:
   - status = IN_PROGRESS, pos = 0
 ```
 Toda a operação é executada de forma atômica sob a anotação `@Transactional`.
+
+O backlog (`BACKLOG`) é uma área como as colunas, com posições densas próprias por quadro (ADR-0002, ADR-0004):
+```
+Caso 2: Movendo da coluna TO_DO para o BACKLOG na posição 1
+Coluna Origem (TO_DO):
+  - Tarefas com pos > posOrigem: pos = pos - 1
+Backlog (destino):
+  - Tarefas com pos >= 1: pos = pos + 1
+Tarefa Movida:
+  - status = BACKLOG, pos = 1, completed = false
+```
+- Posição acima do tamanho da área de destino é ajustada para o final.
+- `newPosition` é sempre obrigatório; mover de ou para o backlog sem ele retorna `400` com `fieldErrors.newPosition`.
+- Tarefa criada sem `status` entra em `BACKLOG`, no fim (`max + 1`).
+- Excluir uma tarefa do backlog fecha a lacuna do backlog. Tarefas do backlog contam como ativas na exclusão híbrida do quadro e são excluídas na cascata.
 
 ---
 
