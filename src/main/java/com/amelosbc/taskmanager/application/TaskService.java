@@ -62,16 +62,13 @@ public class TaskService {
         TaskStatus status = dto.statusOrDefault();
         TaskPriority priority = dto.priorityOrDefault();
 
-        Integer maxPosition = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, status);
-        int nextPosition = (maxPosition != null) ? maxPosition + 1 : 0;
-
         Task task = new Task(
                 board,
                 dto.title(),
                 dto.description(),
                 status,
                 priority,
-                nextPosition,
+                nextPosition(boardId, status),
                 dto.dueDate()
         );
 
@@ -158,13 +155,7 @@ public class TaskService {
         Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
 
-        TaskStatus columnStatus = task.getStatus();
-        int deletedPosition = task.getPosition();
-
-        task.markDeleted();
-        taskRepository.saveAndFlush(task);
-
-        taskRepository.decrementPositionsAfter(boardId, columnStatus, deletedPosition, LocalDateTime.now());
+        softDeleteAndCloseGap(task);
     }
 
     /**
@@ -180,16 +171,26 @@ public class TaskService {
         Task task = taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(taskId, boardId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + taskId));
 
+        return applyMove(task, dto.newStatus(), dto.newPosition());
+    }
+
+    /**
+     * Moves an already-loaded task to the given status and position (clamped to the end of the
+     * destination area), keeping positions dense in the origin and destination areas.
+     */
+    private TaskDetailResponseDTO applyMove(Task task, TaskStatus newStatus, int newPosition) {
+        Long boardId = task.getBoard().getId();
+        Long taskId = task.getId();
         TaskStatus oldStatus = task.getStatus();
         int oldPosition = task.getPosition();
-        TaskStatus targetStatus = (dto.newStatus() != null) ? dto.newStatus() : oldStatus;
+        TaskStatus targetStatus = (newStatus != null) ? newStatus : oldStatus;
         LocalDateTime now = LocalDateTime.now();
 
         int targetPosition;
         if (targetStatus == oldStatus) {
             Integer maxPos = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, targetStatus);
             int maxValidPosition = (maxPos != null) ? maxPos : 0;
-            targetPosition = Math.min(dto.newPosition(), maxValidPosition);
+            targetPosition = Math.min(newPosition, maxValidPosition);
 
             if (targetPosition == oldPosition) {
                 return TaskDetailResponseDTO.fromDomain(task);
@@ -201,9 +202,8 @@ public class TaskService {
                 taskRepository.decrementPositionsInRange(boardId, targetStatus, oldPosition, targetPosition, now);
             }
         } else {
-            Integer destMaxPos = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, targetStatus);
-            int maxValidPosition = (destMaxPos != null) ? destMaxPos + 1 : 0;
-            targetPosition = Math.min(dto.newPosition(), maxValidPosition);
+            int maxValidPosition = nextPosition(boardId, targetStatus);
+            targetPosition = Math.min(newPosition, maxValidPosition);
 
             taskRepository.decrementPositionsAfter(boardId, oldStatus, oldPosition, now);
             taskRepository.incrementPositionsFrom(boardId, targetStatus, targetPosition, now);
@@ -255,10 +255,9 @@ public class TaskService {
                     return onboardingService.createInitialBoardForUser(user);
                 });
 
-        Integer maxPosition = taskRepository.findMaxPositionByBoardIdAndStatus(board.getId(), TaskStatus.BACKLOG);
+        // completed é derivado do status (BACKLOG => false); o valor recebido é ignorado.
         Task task = new Task(board, taskDTO.title(), taskDTO.description(), TaskStatus.BACKLOG,
-                TaskPriority.MEDIUM, maxPosition != null ? maxPosition + 1 : 0);
-        task.setCompleted(taskDTO.completed());
+                TaskPriority.MEDIUM, nextPosition(board.getId(), TaskStatus.BACKLOG));
 
         return toDTO(taskRepository.save(task));
     }
@@ -272,7 +271,7 @@ public class TaskService {
 
         task.setTitle(taskDTO.title());
         task.setDescription(taskDTO.description());
-        task.setCompleted(taskDTO.completed());
+        // completed é derivado do status; o valor recebido é ignorado.
 
         return toDTO(taskRepository.save(task));
     }
@@ -283,6 +282,28 @@ public class TaskService {
     @Transactional
     public void deleteTask(Long id, Long userId) {
         Task task = findOwnedTask(id, userId);
+        softDeleteAndCloseGap(task);
+    }
+
+    /**
+     * Toggles a task of one of the user's boards between done and not done (legacy endpoint):
+     * a task not in DONE moves to the end of DONE; a task in DONE moves to the end of TO_DO.
+     * {@code completed} follows the new status.
+     */
+    @Transactional
+    public TaskDTO toggleTaskCompletion(Long id, Long userId) {
+        Task task = findOwnedTask(id, userId);
+        TaskStatus target = (task.getStatus() == TaskStatus.DONE) ? TaskStatus.TO_DO : TaskStatus.DONE;
+        applyMove(task, target, Integer.MAX_VALUE);
+        return toDTO(findOwnedTask(id, userId));
+    }
+
+    private int nextPosition(Long boardId, TaskStatus status) {
+        Integer maxPosition = taskRepository.findMaxPositionByBoardIdAndStatus(boardId, status);
+        return (maxPosition != null) ? maxPosition + 1 : 0;
+    }
+
+    private void softDeleteAndCloseGap(Task task) {
         Long boardId = task.getBoard().getId();
         TaskStatus columnStatus = task.getStatus();
         int deletedPosition = task.getPosition();
@@ -292,19 +313,9 @@ public class TaskService {
         taskRepository.decrementPositionsAfter(boardId, columnStatus, deletedPosition, LocalDateTime.now());
     }
 
-    /**
-     * Toggles the completion flag of a task of one of the user's boards (legacy endpoint).
-     */
-    @Transactional
-    public TaskDTO toggleTaskCompletion(Long id, Long userId) {
-        Task task = findOwnedTask(id, userId);
-        task.setCompleted(!task.isCompleted());
-        return toDTO(taskRepository.save(task));
-    }
-
     private Task findOwnedTask(Long id, Long userId) {
         return taskRepository.findByIdAndBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull(id, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada com o id: " + id));
     }
 
     /**

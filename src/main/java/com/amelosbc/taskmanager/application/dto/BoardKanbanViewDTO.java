@@ -49,7 +49,8 @@ public record BoardKanbanViewDTO(
                 if (task.getStatus() == TaskStatus.BACKLOG) {
                     backlogTasks.add(task);
                 } else {
-                    columns.get(task.getStatus()).add(TaskDetailResponseDTO.fromDomain(task));
+                    columns.computeIfAbsent(task.getStatus(), k -> new ArrayList<>())
+                            .add(TaskDetailResponseDTO.fromDomain(task));
                 }
             }
         }

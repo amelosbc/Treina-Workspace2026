@@ -173,6 +173,7 @@ class LegacyTaskEndpointIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Legada"));
         mockMvc.perform(patch(url + "/toggle").header("X-Mock-User", "clerk_alice"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.completed").value(true));
+        assertThat(taskRepository.findById(aliceTask.getId()).orElseThrow().getStatus()).isEqualTo(TaskStatus.DONE);
         mockMvc.perform(delete(url).header("X-Mock-User", "clerk_alice"))
                 .andExpect(status().isNoContent());
 
@@ -181,5 +182,97 @@ class LegacyTaskEndpointIntegrationTest {
         mockMvc.perform(get(url).header("X-Mock-User", "clerk_alice")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/tasks").header("X-Mock-User", "clerk_alice"))
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    private static final String BODY_COMPLETED_TRUE = """
+            {"title": "Legada", "description": "d", "completed": true}
+            """;
+
+    private Task saveTask(Board board, String title, TaskStatus status, int position) {
+        return taskRepository.save(new Task(board, title, "d", status, TaskPriority.MEDIUM, position));
+    }
+
+    @Test
+    @DisplayName("POST legado ignora completed=true: cria no backlog com completed=false")
+    void createIgnoresCompletedTrue() throws Exception {
+        mockMvc.perform(post("/api/tasks").header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_COMPLETED_TRUE))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.completed").value(false));
+
+        List<Task> backlog = taskRepository.findAllByBoardIdAndStatusAndDeletedAtIsNullOrderByPositionAsc(
+                aliceOldest.getId(), TaskStatus.BACKLOG);
+        assertThat(backlog).hasSize(1);
+        assertThat(backlog.get(0).isCompleted()).isFalse();
+    }
+
+    @Test
+    @DisplayName("PUT legado ignora completed: o valor continua derivado do status")
+    void updateDoesNotChangeCompleted() throws Exception {
+        mockMvc.perform(put("/api/tasks/" + aliceTask.getId()).header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY_COMPLETED_TRUE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(false));
+
+        Task doneTask = saveTask(aliceNewer, "Concluída", TaskStatus.DONE, 0);
+        doneTask.setCompleted(true);
+        taskRepository.save(doneTask);
+        mockMvc.perform(put("/api/tasks/" + doneTask.getId()).header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(true));
+        assertThat(taskRepository.findById(doneTask.getId()).orElseThrow().getStatus()).isEqualTo(TaskStatus.DONE);
+    }
+
+    @Test
+    @DisplayName("Toggle de tarefa do backlog move para o fim de DONE e fecha a lacuna no backlog")
+    void toggleFromBacklogGoesToEndOfDone() throws Exception {
+        Task b0 = saveTask(aliceNewer, "B0", TaskStatus.BACKLOG, 0);
+        Task b1 = saveTask(aliceNewer, "B1", TaskStatus.BACKLOG, 1);
+        Task b2 = saveTask(aliceNewer, "B2", TaskStatus.BACKLOG, 2);
+        saveTask(aliceNewer, "D0", TaskStatus.DONE, 0);
+
+        mockMvc.perform(patch("/api/tasks/" + b1.getId() + "/toggle").header("X-Mock-User", "clerk_alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(true));
+
+        Task moved = taskRepository.findById(b1.getId()).orElseThrow();
+        assertThat(moved.getStatus()).isEqualTo(TaskStatus.DONE);
+        assertThat(moved.getPosition()).isEqualTo(1);
+        assertThat(moved.isCompleted()).isTrue();
+        assertThat(taskRepository.findById(b0.getId()).orElseThrow().getPosition()).isEqualTo(0);
+        assertThat(taskRepository.findById(b2.getId()).orElseThrow().getPosition()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Toggle de tarefa em DONE move para o fim de TO_DO com completed=false e fecha a lacuna em DONE")
+    void toggleFromDoneGoesToEndOfToDo() throws Exception {
+        // aliceTask já ocupa a posição 0 de TO_DO em aliceNewer
+        Task d0 = saveTask(aliceNewer, "D0", TaskStatus.DONE, 0);
+        d0.setCompleted(true);
+        taskRepository.save(d0);
+        Task d1 = saveTask(aliceNewer, "D1", TaskStatus.DONE, 1);
+        d1.setCompleted(true);
+        taskRepository.save(d1);
+
+        mockMvc.perform(patch("/api/tasks/" + d0.getId() + "/toggle").header("X-Mock-User", "clerk_alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(false));
+
+        Task moved = taskRepository.findById(d0.getId()).orElseThrow();
+        assertThat(moved.getStatus()).isEqualTo(TaskStatus.TO_DO);
+        assertThat(moved.getPosition()).isEqualTo(1);
+        assertThat(moved.isCompleted()).isFalse();
+        Task remaining = taskRepository.findById(d1.getId()).orElseThrow();
+        assertThat(remaining.getStatus()).isEqualTo(TaskStatus.DONE);
+        assertThat(remaining.getPosition()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("404 do endpoint legado usa mensagem em português")
+    void notFoundMessageIsPortuguese() throws Exception {
+        mockMvc.perform(get("/api/tasks/999999").header("X-Mock-User", "clerk_alice"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Tarefa não encontrada com o id: 999999"));
     }
 }
