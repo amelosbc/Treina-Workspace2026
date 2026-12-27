@@ -8,7 +8,6 @@ Fonte única das dívidas técnicas do projeto. Cada dívida é um ticket em `is
 |---|---|
 | [kanban/07](../kanban/issues/07-clerk-jwt-validation-backlog.md) | Validação real do JWT do Clerk, e decisão sobre o `/api/tasks` legado |
 | [kanban/08](../kanban/issues/08-ambiente-de-producao-backlog.md) | Ambiente de produção real (perfil `prod`, banco, CORS, 404, mensagens de erro) |
-| [dívida 26](issues/26-handler-global-com-lacunas.md) | Handler global: 405, 415, parâmetro ausente, vazamento e falta de log |
 | [dívida 28](issues/28-h2-auto-server-em-todos-os-perfis.md) | AUTO_SERVER do H2 e credencial vazia em todos os perfis |
 | [dívida 30](issues/30-spring-boot-desatualizado.md) | Spring Boot 3.4.1 sem atualização |
 
@@ -69,6 +68,8 @@ Fonte única das dívidas técnicas do projeto. Cada dívida é um ticket em `is
 8. **Não duplique.** Outros arquivos (como `notes.md`) apontam para este índice e não repetem a lista.
 
 ## Resolvidas
+
+- Dívidas 25, 26 e 35 (limites do `TaskDTO` legado, handler global e onboarding na spec): resolvidas em 27/12/2026, com testes. Os tickets continuam em `issues/` com `Status: done`.
 
 - Ticket 06 do kanban, critério 4 (tarefas excluídas fora das buscas): resolvido pelo ticket 05 do backlog. O endpoint legado agora filtra `deleted_at`.
 - Mock de autenticação no perfil `default` e console do H2 em todos os perfis: resolvidos em 27/12/2026 (restrição ao perfil `dev`).

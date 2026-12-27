@@ -12,7 +12,7 @@ Este glossário define a linguagem ubíqua (*Ubiquitous Language*) do projeto Ta
 ### Board (Quadro)
 * **Definição:** Contêiner de alto nível que agrupa e contextualiza um fluxo de trabalho (ex: "Estudos DIO", "Trabalho").
 * **Propriedade:** Pertence a exatamente um `User`.
-* **Onboarding:** Todo novo usuário recebe automaticamente um quadro inicial denominado `"Meu Primeiro Quadro"`.
+* **Onboarding:** Todo novo usuário recebe automaticamente um quadro inicial denominado `"Meu Primeiro Quadro"`, com três tarefas de boas-vindas, uma em cada coluna `TO_DO`, `IN_PROGRESS` e `DONE`.
 * **Quadro padrão:** Quadro ativo mais antigo do usuário, usado como destino quando uma tarefa é criada pelo endpoint legado `/api/tasks`.
 * **Backlog do quadro:** Área de planejamento do quadro, com as tarefas ainda não iniciadas. Cada quadro tem o seu próprio backlog. Ver `Backlog`.
 
