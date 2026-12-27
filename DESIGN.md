@@ -50,7 +50,7 @@ graph TD
 | **Spring Security** | 6.x | Proteção de endpoints, Resource Server e validação de tokens JWT. |
 | **Clerk Auth** | SDK / JWKS | Gerenciamento de identidade, Magic Link e OTP no frontend. |
 | **H2 Database** | 2.3.x | Banco de dados relacional embarcado persistido em arquivo (`./data/taskdb`). |
-| **Flyway** | (gerenciado pelo Spring Boot) | Versionamento do schema por migrações em `src/main/resources/db/migration/`. Ver §4.3. |
+| **Flyway** | (gerenciado pelo Spring Boot) | Versionamento do schema por migrações SQL em `src/main/resources/db/migration/` e, quando necessário, Java em `src/main/java/db/migration/`. Ver §4.3. |
 | **SpringDoc OpenAPI** | 2.7.0 | Especificação OpenAPI 3.0 e UI interativa Swagger. |
 | **Maven** | 3.9.9 | Gerenciamento de dependências e ciclo de vida do build. |
 | **JUnit 5 + Mockito** | Latest | Testes unitários e de integração com SpringBootTest e MockMvc. |
@@ -106,7 +106,7 @@ spring.flyway.enabled=true
 O schema **não** é mais alterado pelo Hibernate. As migrações do Flyway criam e evoluem o schema, e o Hibernate apenas valida que as entidades batem com ele (`validate`).
 
 ### 4.3. Migrações de Schema (Flyway)
-- Os arquivos ficam em `src/main/resources/db/migration/` e seguem o padrão `V<n>__<descricao>.sql`.
+- Os arquivos ficam em `src/main/resources/db/migration/` e seguem o padrão `V<n>__<descricao>.sql`. Quando o SQL não basta (como na V2), a migração pode ser uma classe Java em `src/main/java/db/migration/` (`V<n>__<Descricao>`, `BaseJavaMigration`).
 - A `V1__schema_inicial.sql` cria as tabelas `users`, `boards` e `tasks`, com seus índices.
 - **Regra:** uma migração já aplicada nunca é editada. Mudanças de schema entram como nova versão (`V2__...`, `V3__...`).
 - A `V2__Backlog_e_vinculo_obrigatorio_com_quadro` é uma migração **Java** (`src/main/java/db/migration/`, classe `BaseJavaMigration` do Flyway), e não SQL. Ela faz três coisas, em ordem:

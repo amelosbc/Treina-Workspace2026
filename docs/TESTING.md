@@ -184,6 +184,8 @@ curl -H "$H" -H 'Content-Type: application/json' \
   -d '{"title":"Tarefa legada","description":"via /api/tasks","completed":false}' $U/api/tasks
 ```
 
+No endpoint legado, `completed` enviado em `POST` e `PUT` é ignorado: ele é derivado do status (`true` só em `DONE`). `PATCH /api/tasks/{id}/toggle` move a tarefa para o fim de `DONE` (ou, se já estiver em `DONE`, para o fim de `TO_DO`).
+
 **Respostas esperadas:**
 
 | Situação | Código |
@@ -221,7 +223,7 @@ mvn test
 
 Os testes usam o perfil `test`, com H2 em memória (`jdbc:h2:mem:testdb`). Eles não tocam em `data/taskdb`. O schema é criado pelas mesmas migrações do Flyway, então os testes também validam as migrações.
 
-Estado atual: **105 testes**, todos passando (a mensagem de erro de migração `V2` que aparece no log vem do teste que verifica a rejeição de tarefa sem quadro, e é esperada).
+Todos os testes devem passar (a mensagem de erro de migração `V2` que aparece no log vem do teste que verifica a rejeição de tarefa sem quadro, e é esperada).
 
 ## 9. Limitações conhecidas
 

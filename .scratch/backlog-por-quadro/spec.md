@@ -49,7 +49,7 @@ Toda tarefa pertence a exatamente um quadro. O endpoint legado `/api/tasks` cont
 29. Como usuário, quero que a API recuse uma tarefa criada sem quadro, para que o modelo nunca tenha tarefas soltas.
 30. Como usuário, quero que as tarefas de boas-vindas do onboarding continuem caindo em `TO_DO`, para que eu as veja no kanban logo no primeiro acesso.
 31. Como usuário, quero que o backlog continue funcionando depois de reiniciar a aplicação, para que o planejamento não se perca.
-32. Como usuário, quero que a API informe um erro claro quando eu tentar mover uma tarefa para uma posição inválida na área de destino, para que eu entenda o que corrigir.
+32. Como usuário, quero que a API informe um erro claro quando eu tentar mover uma tarefa para uma posição inválida na área de destino, para que eu entenda o que corrigir. (Nota: posição acima do tamanho da área é ajustada ao fim e não é erro; só posição nula ou negativa gera 400.)
 33. Como usuário, quero que a documentação da API (Swagger) mostre o status `BACKLOG` como valor aceito, para que eu não precise adivinhar os valores válidos.
 34. Como usuário, quero que o Postman e o guia de testes reflitam o backlog, para que eu consiga testar a funcionalidade sem depender de conhecimento interno.
 35. Como desenvolvedor, quero que o schema do banco seja alterado por uma migração versionada, para que bancos já existentes recebam a mudança sem intervenção manual.

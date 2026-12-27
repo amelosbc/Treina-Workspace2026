@@ -96,7 +96,7 @@ erDiagram
 - `PATCH /api/boards/{boardId}/tasks/{taskId}/move` - Único meio de mover uma tarefa entre colunas, de uma coluna para o backlog e do backlog para uma coluna, e de reordenar dentro da mesma área. Ajusta as posições vizinhas na origem e no destino.
   - Payload: `{ "newStatus": "IN_PROGRESS", "newPosition": 0 }`. `newStatus` pode ser `BACKLOG`; se omitido, mantém a área atual.
   - `newPosition` é obrigatório e `>= 0`, inclusive ao mover de ou para `BACKLOG`; sem ele, a resposta é `400` com `fieldErrors.newPosition`.
-  - Posição acima do tamanho da área de destino é ajustada para o final.
+  - Posição acima do tamanho da área de destino não é erro: é ajustada para o final. Só posição nula ou negativa gera `400`.
 - `DELETE /api/boards/{boardId}/tasks/{taskId}` - Soft delete da tarefa e recálculo das posições subsequentes na mesma área (coluna ou backlog).
 
 ### 4.3. Endpoint legado (`/api/tasks`)
@@ -105,7 +105,8 @@ Mantido, com os mesmos contratos (`TaskDTO`: `id`, `title`, `description`, `comp
 - `GET /api/tasks` lista só as tarefas ativas dos quadros ativos do próprio usuário.
 - `GET`, `PUT`, `DELETE` e `PATCH .../toggle` em `/api/tasks/{id}` valem só para tarefas dos quadros do próprio usuário. Tarefa de outro usuário, inexistente ou excluída responde `404`.
 - A exclusão continua sendo lógica e fecha a lacuna de posições.
-- Exceção ao `completed` derivado: `POST`, `PUT` e `PATCH .../toggle` do endpoint legado gravam `completed` diretamente, sem mover a tarefa de área. Só o `move` do endpoint de quadros o recalcula a partir do status.
+- `completed` é sempre derivado do status (`true` somente em `DONE`). `POST` e `PUT` ignoram o `completed` recebido.
+- `PATCH .../toggle`: se a tarefa não está em `DONE`, move para o fim de `DONE`; se está em `DONE`, move para o fim de `TO_DO`. As posições continuam densas na origem e no destino.
 
 ---
 
