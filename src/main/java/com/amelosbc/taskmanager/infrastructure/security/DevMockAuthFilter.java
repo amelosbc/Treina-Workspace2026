@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.util.List;
 
 @Component
-@Profile({"dev", "test", "default"})
+@Profile({"dev", "test"})
 public class DevMockAuthFilter extends OncePerRequestFilter {
 
     public static final String MOCK_USER_HEADER = "X-Mock-User";

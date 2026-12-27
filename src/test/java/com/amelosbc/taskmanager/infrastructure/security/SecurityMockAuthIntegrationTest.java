@@ -61,11 +61,10 @@ class SecurityMockAuthIntegrationTest {
     }
 
     @Test
-    @DisplayName("Deve permitir acesso público ao H2 Console sem bloquear com 401 ou 403")
-    void shouldAllowPublicAccessToH2Console() throws Exception {
-        // O H2 console é um servlet registrado fora do MockMvc DispatcherServlet, então o Spring Security não deve retornar 401 Unauthorized
+    @DisplayName("Fora do perfil dev, o H2 Console exige autenticação e responde 401")
+    void shouldRequireAuthenticationForH2ConsoleOutsideDevProfile() throws Exception {
         mockMvc.perform(get("/h2-console"))
-                .andExpect(result -> assertThat(result.getResponse().getStatus()).isNotIn(401, 403));
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

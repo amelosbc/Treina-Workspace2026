@@ -11,8 +11,8 @@ O TaskManager precisa de autenticação de usuários para suportar multi-inquili
 2. **Ambiente de Desenvolvimento (`dev` profile):** Criar um filtro de autenticação de desenvolvimento que:
    - Se houver header `Authorization: Bearer <jwt>`, valida com o Clerk normalmente.
    - Se houver header `X-Mock-User: <user_id>`, autentica automaticamente como esse usuário mock sem contatar serviços externos.
-   - Rotas de documentação (`/swagger-ui/**`, `/api-docs/**`) e console (`/h2-console/**`) permanecem públicas.
+   - Rotas de documentação (`/swagger-ui/**`, `/api-docs/**`) permanecem públicas. O console do H2 (`/h2-console/**`) só é ligado e público no perfil `dev`.
 
 ## Consequências
 * **Positivas:** Permite codificar e testar 100% das regras de negócio e endpoints no Swagger ou via `curl` sem necessidade de criar conta no Clerk antecipadamente.
-* **Negativas:** Requer atenção para nunca habilitar o filtro de mock em ambiente de produção (controlado via `@Profile("dev")`).
+* **Negativas:** Requer atenção para nunca habilitar o filtro de mock em ambiente de produção (controlado via `@Profile`, restrito a `dev` e `test`; o perfil `default` não ativa o mock).

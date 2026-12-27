@@ -16,8 +16,10 @@ Este guia mostra como subir a API localmente, autenticar em modo de desenvolvime
 Na raiz do projeto:
 
 ```bash
-mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
+
+O perfil **`dev` é obrigatório** para uso local: é ele que ativa o mock `X-Mock-User` e o console do H2. Sem o perfil, a API sobe protegida e responde `401` a tudo, porque o mock não existe fora de `dev` e `test`.
 
 A API sobe em **`http://localhost:8080`**.
 

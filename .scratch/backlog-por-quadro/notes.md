@@ -20,7 +20,7 @@ Registro das decisões tomadas sem você presente. Integração em `feat/backlog
 - Listagem sem filtro ordena por `status` alfabético (pré-existente), misturando as áreas.
 - A V2 usa heurística `LIKE` no catálogo do H2 para achar a CHECK antiga; é específica de H2.
 - `OnboardingService` está acoplado ao `TaskService` legado para recriar o quadro padrão.
-- Itens da feature kanban continuam abertos: mock auth no perfil `default`, console H2 em todos os perfis, layering de controllers (ticket 07 e review anterior).
+- Itens da feature kanban ainda abertos: layering de controllers e validação real do JWT (ticket 07). O mock em `default` e o console H2 em todos os perfis foram resolvidos em 27/12/2026. O restante do cenário de produção está no ticket 08.
 - Os exemplos de `docs/TESTING.md` e a coleção Postman foram conferidos contra o código, mas **não** executados contra a API em execução.
 
 ## Pendências para você

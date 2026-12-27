@@ -20,5 +20,5 @@ Manter a autenticação simplificada por enquanto:
 
 ## Consequências
 * **Positivas:** Permite desenvolver e testar 100% das regras de negócio e o frontend sem configurar chaves do Clerk.
-* **Negativas:** A API não pode ser publicada enquanto o ticket 07 não for concluído. Hoje o `DevMockAuthFilter` também está ativo no perfil `default`, o que contraria este ADR e precisa ser corrigido antes de qualquer deploy (incluído no ticket 07).
+* **Negativas:** A API não pode ser publicada enquanto o ticket 07 não for concluído. O `DevMockAuthFilter` vale apenas nos perfis `dev` e `test` (o perfil `default` foi removido), e o console do H2 só é ligado em `dev`. O restante, a validação real do JWT, segue no ticket 07.
 * **Condição para revisar este ADR:** antes de qualquer ambiente acessível fora da máquina de desenvolvimento, ou ao iniciar o login real no frontend.

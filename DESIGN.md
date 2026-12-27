@@ -194,5 +194,5 @@ src/main/java/com/amelosbc/taskmanager/
 ## 7. Estratégia de Testes e Ambiente Local
 
 - **Testes automatizados** (`mvn test`): unitários com Mockito e integração com `@SpringBootTest` e MockMvc. Usam o perfil `test`, com H2 em memória. O schema é criado pelas mesmas migrações do Flyway, então elas também são testadas.
-- **Ambiente local**: o perfil padrão usa o H2 em arquivo (`./data/taskdb`), e a autenticação é o mock `X-Mock-User`, restrito ao perfil `dev` pela decisão do ADR-0003.
+- **Ambiente local**: roda-se com `-Dspring-boot.run.profiles=dev`. O perfil `dev` usa o H2 em arquivo (`./data/taskdb`), ativa o mock `X-Mock-User` e liga o console do H2. Sem perfil, o mock e o console ficam desligados (a API responde `401`). O mock vale só em `dev` e `test`, conforme o ADR-0003.
 - **Como testar a API manualmente** (Swagger UI, Postman, `curl`, resolução de problemas): ver [docs/TESTING.md](docs/TESTING.md). Este documento descreve a estratégia; o guia traz os passos.

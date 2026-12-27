@@ -15,7 +15,7 @@ O **TaskManager** é uma API REST desenvolvida em **Spring Boot (Java 21)** volt
 | **Banco de Dados** | H2 em arquivo local (`jdbc:h2:file:./data/taskdb`) | Dados persistem entre reinicializações sem dependência de Docker. |
 | **Reordenação Kanban** | Reordenação Densa (Shift) | Posições inteiras contíguas (`0, 1, 2...`). Atualizações com shift em lote transacional. (Ver ADR-0002) |
 | **Estrutura de Exclusão** | Soft Delete (Híbrido em Boards) | Registros contêm `deleted_at` para histórico e auditoria. Excluir um `Board` com tarefas ativas exige confirmação explícita (`?cascade=true`); caso contrário retorna `409 Conflict`. |
-| **Documentação da API** | SpringDoc OpenAPI (Swagger UI) | Rotas `/swagger-ui/**`, `/api-docs/**` e `/h2-console/**` públicas em desenvolvimento. |
+| **Documentação da API** | SpringDoc OpenAPI (Swagger UI) | Rotas `/swagger-ui/**` e `/api-docs/**` públicas. `/h2-console/**` só existe e fica público no perfil `dev`. |
 
 ---
 

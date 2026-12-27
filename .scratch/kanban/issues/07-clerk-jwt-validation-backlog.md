@@ -11,7 +11,8 @@ Substituir a autenticação simplificada por validação real de JWT emitido pel
 
 **Status:** backlog
 
-- [ ] Restringir `DevMockAuthFilter` a `@Profile("dev")` e remover `"default"` e `"test"` conforme o ADR-0001 (hoje: `@Profile({"dev", "test", "default"})`). Ajustar testes de segurança para ativar o perfil necessário.
+- [x] Remover `"default"` do `@Profile` do `DevMockAuthFilter` (hoje: `@Profile({"dev", "test"})`) e restringir o console do H2 ao perfil `dev`. Feito em 27/12/2026, com testes (`DevMockAuthProfileTest`, `SecurityDevProfileIntegrationTest`).
+- [ ] Remover também `"test"` do mock quando a validação real de JWT existir: os testes passam a usar um JWT assinado de teste em vez do `X-Mock-User`.
 - [ ] Configurar `SecurityConfig` com `.oauth2ResourceServer(...)` apontando para o JWKS do Clerk (propriedade de configuração, sem chave fixa no código).
 - [ ] Implementar a sincronização JIT a partir das claims do JWT (`sub` → `clerkUserId`, `email`, `name`), reutilizando `UserService`.
 - [ ] Garantir que, em produção, requisições sem JWT válido retornem `401`.
