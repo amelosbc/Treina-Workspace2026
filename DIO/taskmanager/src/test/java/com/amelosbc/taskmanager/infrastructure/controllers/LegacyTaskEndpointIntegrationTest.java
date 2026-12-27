@@ -275,4 +275,58 @@ class LegacyTaskEndpointIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Tarefa não encontrada com o id: 999999"));
     }
+
+    @Test
+    @DisplayName("POST /api/tasks com título acima de 200 caracteres retorna 400 no campo title")
+    void postWithTooLongTitleReturns400() throws Exception {
+        String body = "{\"title\": \"" + "t".repeat(201) + "\", \"description\": \"d\", \"completed\": false}";
+
+        mockMvc.perform(post("/api/tasks")
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title").exists());
+    }
+
+    @Test
+    @DisplayName("POST /api/tasks com descrição acima de 4000 caracteres retorna 400 no campo description")
+    void postWithTooLongDescriptionReturns400() throws Exception {
+        String body = "{\"title\": \"Ok\", \"description\": \"" + "d".repeat(4001) + "\", \"completed\": false}";
+
+        mockMvc.perform(post("/api/tasks")
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.description").exists());
+    }
+
+    @Test
+    @DisplayName("PUT /api/tasks/{id} com título acima de 200 caracteres retorna 400 e não altera a tarefa")
+    void putWithTooLongTitleReturns400AndKeepsTask() throws Exception {
+        String body = "{\"title\": \"" + "t".repeat(201) + "\", \"description\": \"d\", \"completed\": false}";
+        String originalTitle = taskRepository.findById(aliceTask.getId()).orElseThrow().getTitle();
+
+        mockMvc.perform(put("/api/tasks/" + aliceTask.getId())
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title").exists());
+
+        assertThat(taskRepository.findById(aliceTask.getId()).orElseThrow().getTitle()).isEqualTo(originalTitle);
+    }
+
+    @Test
+    @DisplayName("POST /api/tasks aceita título com exatamente 200 e descrição com exatamente 4000 caracteres")
+    void postAtTheLimitsIsAccepted() throws Exception {
+        String body = "{\"title\": \"" + "t".repeat(200) + "\", \"description\": \"" + "d".repeat(4000) + "\", \"completed\": false}";
+
+        mockMvc.perform(post("/api/tasks")
+                        .header("X-Mock-User", "clerk_alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+    }
 }

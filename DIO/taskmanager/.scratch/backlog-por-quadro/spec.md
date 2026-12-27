@@ -47,7 +47,7 @@ Toda tarefa pertence a exatamente um quadro. O endpoint legado `/api/tasks` cont
 27. Como usuário, quero listar pelo endpoint legado apenas as tarefas dos meus quadros, para não ver tarefas de outros usuários.
 28. Como usuário, quero que, ao consultar, editar, marcar ou excluir uma tarefa pelo endpoint legado que não é minha, a API responda como se ela não existisse, para não revelar dados de outro usuário.
 29. Como usuário, quero que a API recuse uma tarefa criada sem quadro, para que o modelo nunca tenha tarefas soltas.
-30. Como usuário, quero que as tarefas de boas-vindas do onboarding continuem caindo em `TO_DO`, para que eu as veja no kanban logo no primeiro acesso.
+30. Como usuário, quero que o onboarding continue criando as três tarefas de boas-vindas nas colunas do kanban (`TO_DO`, `IN_PROGRESS` e `DONE`, uma em cada), e não no backlog, para que eu as veja no kanban logo no primeiro acesso.
 31. Como usuário, quero que o backlog continue funcionando depois de reiniciar a aplicação, para que o planejamento não se perca.
 32. Como usuário, quero que a API informe um erro claro quando eu tentar mover uma tarefa para uma posição inválida na área de destino, para que eu entenda o que corrigir. (Nota: posição acima do tamanho da área é ajustada ao fim e não é erro; só posição nula ou negativa gera 400.)
 33. Como usuário, quero que a documentação da API (Swagger) mostre o status `BACKLOG` como valor aceito, para que eu não precise adivinhar os valores válidos.
@@ -74,7 +74,7 @@ Toda tarefa pertence a exatamente um quadro. O endpoint legado `/api/tasks` cont
 **Criação**
 - Quando o status não for informado na criação de tarefa em um quadro, o padrão é `BACKLOG`.
 - Quando o status for informado, ele é respeitado, inclusive `BACKLOG`.
-- Tarefas de onboarding são criadas em `TO_DO` explicitamente.
+- As tarefas de onboarding são criadas com status explícito, uma em `TO_DO`, uma em `IN_PROGRESS` e uma em `DONE`, cada uma na posição 0, e nenhuma no backlog.
 
 **Visão do quadro**
 - A resposta de visão do quadro mantém o mapa das quatro colunas, sem alteração de formato.

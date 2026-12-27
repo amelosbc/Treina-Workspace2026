@@ -193,11 +193,14 @@ No endpoint legado, `completed` enviado em `POST` e `PUT` é ignorado: ele é de
 | Situação | Código |
 |---|---|
 | Sucesso de leitura ou atualização | `200` |
-| Movimentação sem `newPosition` ou com status inválido | `400` |
+| Corpo inválido, texto acima do limite (título 200, descrição 4000), enum inválido, id com tipo errado ou movimentação sem `newPosition` | `400` |
 | Criação | `201` |
 | Exclusão concluída | `204` |
 | Quadro com tarefas ativas, sem `cascade=true` | `409` |
-| Recurso não encontrado ou excluído | `404` |
+| Recurso não encontrado, excluído, ou rota inexistente | `404` |
+| Método HTTP não suportado na rota | `405` |
+| `Content-Type` não suportado (o corpo deve ser `application/json`) | `415` |
+| Falha inesperada do servidor (mensagem fixa; o detalhe fica só no log) | `500` |
 | Sem o header `X-Mock-User` | `401` |
 
 ## 7. Banco de dados local
@@ -232,4 +235,4 @@ Todos os testes devem passar (a mensagem de erro de migração `V2` que aparece 
 - **Autenticação:** só o mock está implementado. A validação do JWT do Clerk está pendente (ticket 07).
 - **Endpoints legados `/api/tasks`:** respeitam soft delete e isolamento por usuário (tarefa de outro usuário responde `404`) e criam no backlog do quadro padrão. Não expõem status, prioridade nem posição; para isso, use os endpoints de quadro.
 - **Migração V2:** falha de propósito se o banco tiver tarefa sem quadro (legado). Associe ou exclua essas tarefas antes de subir; ver [DESIGN.md](../DESIGN.md) §4.3.
-- **Rota inexistente com o header `X-Mock-User`:** retorna `500` em vez de `404`.
+- **Mensagens de erro:** as de `400` e `500` são fixas e não trazem detalhe técnico. Para diagnosticar um `500`, consulte o log do servidor.
