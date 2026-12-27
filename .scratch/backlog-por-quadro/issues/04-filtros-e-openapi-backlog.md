@@ -5,10 +5,10 @@ A listagem de tarefas de um quadro aceita filtro por status `BACKLOG` e por prio
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Listar tarefas de um quadro com `status=BACKLOG` retorna somente tarefas do backlog, ordenadas pela posição.
-- [ ] Filtro por prioridade retorna tarefas de qualquer área do quadro, inclusive o backlog.
-- [ ] Valor inválido de filtro retorna erro no padrão existente.
-- [ ] A documentação OpenAPI em `/api-docs` lista `BACKLOG` nos valores de status.
-- [ ] Testes de integração cobrem os filtros e a presença do valor na documentação.
+- [x] Listar tarefas de um quadro com `status=BACKLOG` retorna somente tarefas do backlog, ordenadas pela posição.
+- [x] Filtro por prioridade retorna tarefas de qualquer área do quadro, inclusive o backlog.
+- [x] Valor inválido de filtro retorna erro no padrão existente.
+- [x] A documentação OpenAPI em `/api-docs` lista `BACKLOG` nos valores de status.
+- [x] Testes de integração cobrem os filtros e a presença do valor na documentação.
