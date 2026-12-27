@@ -5,10 +5,10 @@ A documentação e os artefatos de teste refletem o backlog: especificação, de
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] SPEC §3 (modelo) e §4.1 (visão do quadro) descrevem o backlog e a regra de tarefa sempre vinculada a um quadro.
-- [ ] ADR-0002 recebe nota de que a posição densa vale também para o backlog.
-- [ ] DESIGN registra a migração V2 e a regra de vínculo obrigatório.
-- [ ] `docs/TESTING.md` tem exemplos de criação no backlog, movimentação e filtro.
-- [ ] A coleção Postman inclui requisições de backlog e o fluxo de movimentação entre backlog e coluna.
+- [x] SPEC §3 (modelo) e §4.1 (visão do quadro) descrevem o backlog e a regra de tarefa sempre vinculada a um quadro.
+- [x] ADR-0002 recebe nota de que a posição densa vale também para o backlog.
+- [x] DESIGN registra a migração V2 e a regra de vínculo obrigatório.
+- [x] `docs/TESTING.md` tem exemplos de criação no backlog, movimentação e filtro.
+- [x] A coleção Postman inclui requisições de backlog e o fluxo de movimentação entre backlog e coluna.

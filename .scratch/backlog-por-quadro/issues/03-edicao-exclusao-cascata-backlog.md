@@ -5,10 +5,10 @@ Tarefas do backlog podem ser editadas sem serem movidas e excluídas com reorden
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Editar título, descrição, prioridade e data de vencimento de uma tarefa do backlog sem mudar o status nem a posição.
-- [ ] Excluir uma tarefa do backlog fecha a lacuna das demais tarefas do backlog.
-- [ ] Excluir um quadro com tarefas apenas no backlog retorna `409` com `BOARD_HAS_ACTIVE_TASKS` e conta essas tarefas em `activeTaskCount`.
-- [ ] Exclusão em cascata remove o quadro e as tarefas do backlog, e retorna `204`.
-- [ ] Testes de integração cobrem os critérios acima.
+- [x] Editar título, descrição, prioridade e data de vencimento de uma tarefa do backlog sem mudar o status nem a posição.
+- [x] Excluir uma tarefa do backlog fecha a lacuna das demais tarefas do backlog.
+- [x] Excluir um quadro com tarefas apenas no backlog retorna `409` com `BOARD_HAS_ACTIVE_TASKS` e conta essas tarefas em `activeTaskCount`.
+- [x] Exclusão em cascata remove o quadro e as tarefas do backlog, e retorna `204`.
+- [x] Testes de integração cobrem os critérios acima.
