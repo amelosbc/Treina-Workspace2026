@@ -14,6 +14,7 @@ class TaskStatusTest {
     @DisplayName("Should contain all expected Kanban statuses")
     void shouldContainAllExpectedStatuses() {
         assertThat(TaskStatus.values()).containsExactly(
+                TaskStatus.BACKLOG,
                 TaskStatus.TO_DO,
                 TaskStatus.IN_PROGRESS,
                 TaskStatus.IN_REVIEW,
@@ -22,7 +23,7 @@ class TaskStatusTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE"})
+    @ValueSource(strings = {"BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE"})
     @DisplayName("Should correctly parse valid status names")
     void shouldParseValidStatusNames(String statusName) {
         TaskStatus status = TaskStatus.valueOf(statusName);

@@ -20,7 +20,7 @@ public record TaskCreateRequestDTO(
     @Size(max = 4000, message = "A descrição deve ter no máximo 4000 caracteres")
     String description,
 
-    @Schema(description = "Status inicial da tarefa (default: TO_DO)", example = "TO_DO", defaultValue = "TO_DO")
+    @Schema(description = "Status inicial da tarefa (default: BACKLOG, que entra no fim do backlog do quadro)", example = "BACKLOG", defaultValue = "BACKLOG")
     TaskStatus status,
 
     @Schema(description = "Nível de prioridade da tarefa (default: MEDIUM)", example = "HIGH", defaultValue = "MEDIUM")
@@ -30,10 +30,10 @@ public record TaskCreateRequestDTO(
     LocalDate dueDate
 ) {
     /**
-     * Retorna o status informado ou o default TO_DO se for nulo.
+     * Retorna o status informado ou o default BACKLOG se for nulo.
      */
     public TaskStatus statusOrDefault() {
-        return status != null ? status : TaskStatus.TO_DO;
+        return status != null ? status : TaskStatus.BACKLOG;
     }
 
     /**

@@ -28,8 +28,11 @@ public record TaskDetailResponseDTO(
     @Schema(description = "Nível de prioridade", example = "HIGH")
     TaskPriority priority,
 
-    @Schema(description = "Posição relativa dentro da coluna", example = "0")
+    @Schema(description = "Posição relativa dentro da coluna (ou dentro do backlog, quando status é BACKLOG)", example = "0")
     Integer position,
+
+    @Schema(description = "Verdadeiro apenas quando o status é DONE", example = "false")
+    boolean completed,
 
     @Schema(description = "Data limite de conclusão", example = "2026-12-31")
     LocalDate dueDate,
@@ -49,6 +52,7 @@ public record TaskDetailResponseDTO(
             task.getStatus(),
             task.getPriority(),
             task.getPosition(),
+            task.isCompleted(),
             task.getDueDate(),
             task.getCreatedAt(),
             task.getUpdatedAt()

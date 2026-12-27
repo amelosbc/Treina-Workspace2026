@@ -70,6 +70,7 @@ class BoardTaskIntegrationTest {
                 {
                   "title": "Configurar Docker",
                   "description": "Criar Dockerfile otimizado",
+                  "status": "TO_DO",
                   "dueDate": "2026-12-01"
                 }
                 """;
