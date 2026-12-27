@@ -5,11 +5,11 @@ Cada quadro passa a ter uma área de backlog. Uma tarefa criada sem status entra
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Criar tarefa sem status em um quadro e obter status `BACKLOG` na resposta, na última posição do backlog.
-- [ ] Criar tarefa com status explícito `TO_DO`, `IN_PROGRESS`, `IN_REVIEW` ou `DONE` e vê-la na coluna correspondente.
-- [ ] A visão do quadro retorna o mapa das quatro colunas inalterado e um campo `backlog` com as tarefas ordenadas pela posição.
-- [ ] A migração V2 aplica em banco limpo e falha com mensagem clara quando há tarefa sem quadro.
-- [ ] Tarefas em `BACKLOG` têm `completed` falso.
-- [ ] Testes de integração pela API cobrem os critérios acima e a suíte existente continua passando.
+- [x] Criar tarefa sem status em um quadro e obter status `BACKLOG` na resposta, na última posição do backlog.
+- [x] Criar tarefa com status explícito `TO_DO`, `IN_PROGRESS`, `IN_REVIEW` ou `DONE` e vê-la na coluna correspondente.
+- [x] A visão do quadro retorna o mapa das quatro colunas inalterado e um campo `backlog` com as tarefas ordenadas pela posição.
+- [x] A migração V2 aplica em banco limpo e falha com mensagem clara quando há tarefa sem quadro.
+- [x] Tarefas em `BACKLOG` têm `completed` falso.
+- [x] Testes de integração pela API cobrem os critérios acima e a suíte existente continua passando.
