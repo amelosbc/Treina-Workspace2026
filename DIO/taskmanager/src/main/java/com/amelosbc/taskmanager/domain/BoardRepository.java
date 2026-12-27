@@ -25,17 +25,12 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
     Optional<Board> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
     /**
-     * Verifica se existe pelo menos um quadro ativo pertencente a um usuário.
-     */
-    boolean existsByUserIdAndDeletedAtIsNull(Long userId);
-
-    /**
      * Verifica se existe um quadro ativo com ID específico pertencente a um usuário.
      */
     boolean existsByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
     /**
-     * Busca um quadro ativo apenas pelo ID.
+     * Retorna o quadro padrão do usuário: o quadro ativo mais antigo.
      */
-    Optional<Board> findByIdAndDeletedAtIsNull(Long id);
+    Optional<Board> findFirstByUserIdAndDeletedAtIsNullOrderByCreatedAtAscIdAsc(Long userId);
 }

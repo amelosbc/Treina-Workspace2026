@@ -50,6 +50,7 @@ graph TD
 | **Spring Security** | 6.x | Proteção de endpoints, Resource Server e validação de tokens JWT. |
 | **Clerk Auth** | SDK / JWKS | Gerenciamento de identidade, Magic Link e OTP no frontend. |
 | **H2 Database** | 2.3.x | Banco de dados relacional embarcado persistido em arquivo (`./data/taskdb`). |
+| **Flyway** | (gerenciado pelo Spring Boot) | Versionamento do schema por migrações SQL em `src/main/resources/db/migration/` e, quando necessário, Java em `src/main/java/db/migration/`. Ver §4.3. |
 | **SpringDoc OpenAPI** | 2.7.0 | Especificação OpenAPI 3.0 e UI interativa Swagger. |
 | **Maven** | 3.9.9 | Gerenciamento de dependências e ciclo de vida do build. |
 | **JUnit 5 + Mockito** | Latest | Testes unitários e de integração com SpringBootTest e MockMvc. |
@@ -98,14 +99,33 @@ spring.datasource.url=jdbc:h2:file:./data/taskdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_E
 spring.datasource.driverClassName=org.h2.Driver
 spring.datasource.username=sa
 spring.datasource.password=
-spring.jpa.hibernate.ddl-auto=update
+spring.jpa.hibernate.ddl-auto=validate
+spring.flyway.enabled=true
 ```
+
+O schema **não** é mais alterado pelo Hibernate. As migrações do Flyway criam e evoluem o schema, e o Hibernate apenas valida que as entidades batem com ele (`validate`).
+
+### 4.3. Migrações de Schema (Flyway)
+- Os arquivos ficam em `src/main/resources/db/migration/` e seguem o padrão `V<n>__<descricao>.sql`. Quando o SQL não basta (como na V2), a migração pode ser uma classe Java em `src/main/java/db/migration/` (`V<n>__<Descricao>`, `BaseJavaMigration`).
+- A `V1__schema_inicial.sql` cria as tabelas `users`, `boards` e `tasks`, com seus índices.
+- **Regra:** uma migração já aplicada nunca é editada. Mudanças de schema entram como nova versão (`V2__...`, `V3__...`).
+- A `V2__Backlog_e_vinculo_obrigatorio_com_quadro` é uma migração **Java** (`src/main/java/db/migration/`, classe `BaseJavaMigration` do Flyway), e não SQL. Ela faz três coisas, em ordem:
+  1. Falha com mensagem clara se existir alguma tarefa com `board_id IS NULL`. Não atribui quadros automaticamente (decisão do ADR-0004: sem dados de produção, melhor parar do que adivinhar). Antes de aplicar em um banco com dados, associe ou exclua essas tarefas.
+  2. Recria a restrição `CHECK` de status como `ck_tasks_status`, incluindo `BACKLOG`. Ela é escrita em Java porque a `CHECK` criada pela V1 não tem nome, e o nome gerado pelo H2 não é estável: a migração localiza a restrição antiga pelo catálogo (`INFORMATION_SCHEMA`) e a remove antes de criar a nova.
+  3. Torna `tasks.board_id` `NOT NULL`.
+- **Vínculo obrigatório:** "toda tarefa pertence a um quadro" é garantido pelo schema (coluna `NOT NULL`) e não só pela aplicação. O endpoint legado `/api/tasks` respeita a regra criando no backlog do quadro padrão do usuário (ver [SPEC.md](SPEC.md) §4.3).
+- **Motivo da decisão:** com `ddl-auto=update`, o Hibernate não consegue adicionar colunas `NOT NULL` em tabelas que já têm dados. Isso fazia a aplicação falhar ao subir com um banco antigo.
 
 ### 4.2. Soft Delete
 Para manter histórico e permitir recuperação de dados:
 * As entidades `Board` e `Task` possuem a coluna `deleted_at TIMESTAMP NULL`.
 * Os repositórios executam consultas padrão filtrando `WHERE deleted_at IS NULL`.
 * O método `delete()` faz um *update* preenchendo `deleted_at = LocalDateTime.now()`.
+* **Regra Híbrida na Exclusão de Quadros (Frontend Integration Contract):**
+  * `DELETE /api/boards/{id}` (com `cascade=false` por padrão) verifica se existem tarefas ativas (`deleted_at IS NULL`) vinculadas ao quadro.
+  * Caso existam tarefas ativas e `cascade=false`, lança `BoardNotEmptyException` (tratada como `409 Conflict` com `{ "code": "BOARD_HAS_ACTIVE_TASKS", "activeTaskCount": N }`), permitindo ao frontend exibir uma confirmação explícita ao usuário.
+  * Caso o usuário confirme (`DELETE /api/boards/{id}?cascade=true`), o quadro e todas as suas tarefas ativas recebem `deleted_at = now()` dentro da mesma transação `@Transactional` (preservando o `deleted_at` original de tarefas já excluídas anteriormente).
+  * Tarefas já marcadas com `deleted_at != null` não bloqueiam a exclusão de um quadro vazio.
 
 ---
 
@@ -123,6 +143,21 @@ Tarefa Movida:
   - status = IN_PROGRESS, pos = 0
 ```
 Toda a operação é executada de forma atômica sob a anotação `@Transactional`.
+
+O backlog (`BACKLOG`) é uma área como as colunas, com posições densas próprias por quadro (ADR-0002, ADR-0004):
+```
+Caso 2: Movendo da coluna TO_DO para o BACKLOG na posição 1
+Coluna Origem (TO_DO):
+  - Tarefas com pos > posOrigem: pos = pos - 1
+Backlog (destino):
+  - Tarefas com pos >= 1: pos = pos + 1
+Tarefa Movida:
+  - status = BACKLOG, pos = 1, completed = false
+```
+- Posição acima do tamanho da área de destino é ajustada para o final.
+- `newPosition` é sempre obrigatório; mover de ou para o backlog sem ele retorna `400` com `fieldErrors.newPosition`.
+- Tarefa criada sem `status` entra em `BACKLOG`, no fim (`max + 1`).
+- Excluir uma tarefa do backlog fecha a lacuna do backlog. Tarefas do backlog contam como ativas na exclusão híbrida do quadro e são excluídas na cascata.
 
 ---
 
@@ -151,3 +186,13 @@ src/main/java/com/amelosbc/taskmanager/
     ├── security/ (ClerkJwtFilter, DevMockAuthFilter, CurrentUserContext)
     └── controllers/ (BoardController, TaskController, GlobalExceptionHandler)
 ```
+
+> **Estado atual:** os controllers e o `GlobalExceptionHandler` ainda estão em `infrastructure/`, e não em `infrastructure/controllers/` como descrito acima. `ResourceNotFoundException` está em `domain/`, conforme a §1.
+
+---
+
+## 7. Estratégia de Testes e Ambiente Local
+
+- **Testes automatizados** (`mvn test`): unitários com Mockito e integração com `@SpringBootTest` e MockMvc. Usam o perfil `test`, com H2 em memória. O schema é criado pelas mesmas migrações do Flyway, então elas também são testadas.
+- **Ambiente local**: roda-se com `-Dspring-boot.run.profiles=dev`. O perfil `dev` usa o H2 em arquivo (`./data/taskdb`), ativa o mock `X-Mock-User` e liga o console do H2. Sem perfil, o mock e o console ficam desligados (a API responde `401`). O mock vale só em `dev` e `test`, conforme o ADR-0003.
+- **Como testar a API manualmente** (Swagger UI, Postman, `curl`, resolução de problemas): ver [docs/TESTING.md](docs/TESTING.md). Este documento descreve a estratégia; o guia traz os passos.

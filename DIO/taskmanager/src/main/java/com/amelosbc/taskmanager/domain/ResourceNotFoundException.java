@@ -1,4 +1,4 @@
-package com.amelosbc.taskmanager.infrastructure;
+package com.amelosbc.taskmanager.domain;
 
 /**
  * Custom exception thrown when a requested resource is not found.

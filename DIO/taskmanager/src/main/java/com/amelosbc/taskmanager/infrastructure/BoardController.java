@@ -5,6 +5,7 @@ import com.amelosbc.taskmanager.application.dto.BoardRequestDTO;
 import com.amelosbc.taskmanager.application.dto.BoardResponseDTO;
 import com.amelosbc.taskmanager.application.dto.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -47,20 +49,6 @@ public class BoardController {
             @AuthenticationPrincipal CurrentUserContext currentUser
     ) {
         return ResponseEntity.ok(boardService.getAllBoards(currentUser.userId()));
-    }
-
-    @Operation(summary = "Obter detalhes de um quadro ativo")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Quadro encontrado"),
-        @ApiResponse(responseCode = "404", description = "Quadro não encontrado ou não pertence ao usuário"),
-        @ApiResponse(responseCode = "401", description = "Não autenticado")
-    })
-    @GetMapping("/{id}")
-    public ResponseEntity<BoardResponseDTO> getBoardById(
-            @PathVariable Long id,
-            @AuthenticationPrincipal CurrentUserContext currentUser
-    ) {
-        return ResponseEntity.ok(boardService.getBoardById(id, currentUser.userId()));
     }
 
     @Operation(summary = "Criar novo quadro Kanban")
@@ -94,18 +82,24 @@ public class BoardController {
         return ResponseEntity.ok(boardService.updateBoard(id, request, currentUser.userId()));
     }
 
-    @Operation(summary = "Excluir quadro (Soft Delete)")
+    @Operation(
+            summary = "Excluir quadro (Soft Delete Híbrido)",
+            description = "Exclui logicamente um quadro. Se houver tarefas ativas e cascade=false (padrão), retorna 409 Conflict com activeTaskCount; se cascade=true, exclui o quadro e todas as tarefas ativas em cascata."
+    )
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Quadro excluído com sucesso"),
+        @ApiResponse(responseCode = "409", description = "Quadro possui tarefas ativas (requer ?cascade=true para confirmar exclusão em cascata)"),
         @ApiResponse(responseCode = "404", description = "Quadro não encontrado"),
         @ApiResponse(responseCode = "401", description = "Não autenticado")
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBoard(
             @PathVariable Long id,
+            @Parameter(description = "Quando true, realiza soft delete em cascata das tarefas ativas do quadro")
+            @RequestParam(name = "cascade", defaultValue = "false") boolean cascade,
             @AuthenticationPrincipal CurrentUserContext currentUser
     ) {
-        boardService.deleteBoard(id, currentUser.userId());
+        boardService.deleteBoard(id, currentUser.userId(), cascade);
         return ResponseEntity.noContent().build();
     }
 }

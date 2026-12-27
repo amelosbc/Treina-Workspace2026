@@ -8,53 +8,70 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
  * JPA Entity representing a Task in the system.
  *
  * <p>Each task has a title, optional description, completion status,
- * Kanban status, priority, position within a column, optional board association,
+ * Kanban status, priority, position within a column, optional due date,
+ * optional board association (mandatory for Kanban board cards),
  * and automatically managed timestamp and soft delete fields.</p>
  */
 @Entity
-@Table(name = "tasks")
+@Table(name = "tasks", indexes = {
+        @Index(name = "idx_task_board_status", columnList = "board_id, status, deleted_at"),
+        @Index(name = "idx_task_board_position", columnList = "board_id, status, position")
+})
 public class Task {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "board_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "board_id", nullable = false)
     private Board board;
 
     @NotBlank(message = "Title must not be blank")
-    @Column(nullable = false)
+    @Size(max = 200, message = "O título da tarefa deve ter no máximo 200 caracteres")
+    @Column(name = "title", nullable = false, length = 200)
     private String title;
 
+    @Size(max = 4000, message = "A descrição deve ter no máximo 4000 caracteres")
+    @Column(name = "description", length = 4000)
     private String description;
 
     @Column(nullable = false)
     private boolean completed = false;
 
+    @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 30)
+    @Column(name = "status", nullable = false, length = 30)
     private TaskStatus status = TaskStatus.TO_DO;
 
+    @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "priority", length = 30)
+    @Column(name = "priority", nullable = false, length = 30)
     private TaskPriority priority = TaskPriority.MEDIUM;
 
-    @Column(name = "position")
+    @NotNull
+    @Column(name = "position", nullable = false)
     private Integer position = 0;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -93,13 +110,30 @@ public class Task {
      * @param position    the position in the column
      */
     public Task(Board board, String title, String description, TaskStatus status, TaskPriority priority, Integer position) {
+        this(board, title, description, status, priority, position, null);
+    }
+
+    /**
+     * Full constructor for creating a new Kanban Task associated with a Board and optional due date.
+     *
+     * @param board       the associated board
+     * @param title       the task title
+     * @param description the task description
+     * @param status      the initial Kanban status
+     * @param priority    the priority level
+     * @param position    the position in the column
+     * @param dueDate     the optional due date
+     */
+    public Task(Board board, String title, String description, TaskStatus status,
+                TaskPriority priority, Integer position, LocalDate dueDate) {
         this.board = board;
         this.title = title;
         this.description = description;
-        this.status = status;
-        this.priority = priority;
-        this.position = position;
-        this.completed = (status == TaskStatus.DONE);
+        this.status = status != null ? status : TaskStatus.TO_DO;
+        this.priority = priority != null ? priority : TaskPriority.MEDIUM;
+        this.position = position != null ? position : 0;
+        this.dueDate = dueDate;
+        this.completed = (this.status == TaskStatus.DONE);
     }
 
     /**
@@ -109,6 +143,15 @@ public class Task {
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        if (this.status == null) {
+            this.status = TaskStatus.TO_DO;
+        }
+        if (this.priority == null) {
+            this.priority = TaskPriority.MEDIUM;
+        }
+        if (this.position == null) {
+            this.position = 0;
+        }
     }
 
     /**
@@ -175,7 +218,8 @@ public class Task {
     }
 
     public void setStatus(TaskStatus status) {
-        this.status = status;
+        this.status = status != null ? status : TaskStatus.TO_DO;
+        this.completed = (this.status == TaskStatus.DONE);
     }
 
     public TaskPriority getPriority() {
@@ -192,6 +236,14 @@ public class Task {
 
     public void setPosition(Integer position) {
         this.position = position;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
     }
 
     public LocalDateTime getCreatedAt() {
