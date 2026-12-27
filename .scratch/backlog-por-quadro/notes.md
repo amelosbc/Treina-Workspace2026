@@ -25,6 +25,6 @@ Registro das decisões tomadas sem você presente. Integração em `feat/backlog
 
 ## Pendências para você
 1. Revisar e confirmar as decisões acima (principalmente a mudança de semântica do `toggle` legado).
-2. Decidir sobre a branch `backup/antes-reset-0a05351`: criada por um implementador, aponta para um commit ("fix: normalize dio-agent as regular files") que não pertence à integração; origem desconhecida. Recuperar ou apagar.
-3. Push da branch e abertura de PR, quando quiser.
-4. Rodar a API local e testar o fluxo do backlog pelo Postman.
+2. Push da branch e abertura de PR, quando quiser.
+3. Rodar a API local e testar o fluxo do backlog pelo Postman.
+4. Rodar o `/code-review` completo (planejado por você).
