@@ -12,6 +12,8 @@ import com.amelosbc.taskmanager.domain.TaskPriority;
 import com.amelosbc.taskmanager.domain.TaskRepository;
 import com.amelosbc.taskmanager.domain.TaskStatus;
 import com.amelosbc.taskmanager.domain.ResourceNotFoundException;
+import com.amelosbc.taskmanager.domain.User;
+import com.amelosbc.taskmanager.domain.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,16 +31,23 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final BoardRepository boardRepository;
+    private final UserRepository userRepository;
+    private final OnboardingService onboardingService;
 
     /**
      * Constructs the TaskService with the required repository dependencies.
      *
      * @param taskRepository  the Task JPA repository
      * @param boardRepository the Board JPA repository
+     * @param userRepository  the User JPA repository
+     * @param onboardingService the onboarding service used to recreate the default board
      */
-    public TaskService(TaskRepository taskRepository, BoardRepository boardRepository) {
+    public TaskService(TaskRepository taskRepository, BoardRepository boardRepository,
+                       UserRepository userRepository, OnboardingService onboardingService) {
         this.taskRepository = taskRepository;
         this.boardRepository = boardRepository;
+        this.userRepository = userRepository;
+        this.onboardingService = onboardingService;
     }
 
     /**
@@ -213,94 +222,89 @@ public class TaskService {
     }
 
     /**
-     * Retrieves all tasks from the database.
-     *
-     * @return a list of all tasks as DTOs
+     * Lists the active tasks of the user's active boards (legacy endpoint).
      */
-    public List<TaskDTO> getAllTasks() {
-        return taskRepository.findAll()
+    @Transactional(readOnly = true)
+    public List<TaskDTO> getAllTasks(Long userId) {
+        return taskRepository.findAllByBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull(userId)
                 .stream()
                 .map(this::toDTO)
                 .toList();
     }
 
     /**
-     * Retrieves a single task by its identifier.
+     * Retrieves a task of one of the user's boards (legacy endpoint).
      *
-     * @param id the task ID
-     * @return the task as a DTO
-     * @throws ResourceNotFoundException if no task is found with the given ID
+     * @throws ResourceNotFoundException if the task does not exist or belongs to another user
      */
-    public TaskDTO getTaskById(Long id) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
-        return toDTO(task);
+    @Transactional(readOnly = true)
+    public TaskDTO getTaskById(Long id, Long userId) {
+        return toDTO(findOwnedTask(id, userId));
     }
 
     /**
-     * Creates a new task in the database.
-     *
-     * @param taskDTO the task data to create
-     * @return the created task as a DTO (with generated ID and timestamps)
+     * Creates a task in the backlog of the user's default board (oldest active board),
+     * recreating the onboarding board when the user has none (legacy endpoint).
      */
-    public TaskDTO createTask(TaskDTO taskDTO) {
-        Task task = new Task();
+    @Transactional
+    public TaskDTO createTask(TaskDTO taskDTO, Long userId) {
+        Board board = boardRepository.findFirstByUserIdAndDeletedAtIsNullOrderByCreatedAtAscIdAsc(userId)
+                .orElseGet(() -> {
+                    User user = userRepository.findById(userId)
+                            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+                    return onboardingService.createInitialBoardForUser(user);
+                });
+
+        Integer maxPosition = taskRepository.findMaxPositionByBoardIdAndStatus(board.getId(), TaskStatus.BACKLOG);
+        Task task = new Task(board, taskDTO.title(), taskDTO.description(), TaskStatus.BACKLOG,
+                TaskPriority.MEDIUM, maxPosition != null ? maxPosition + 1 : 0);
+        task.setCompleted(taskDTO.completed());
+
+        return toDTO(taskRepository.save(task));
+    }
+
+    /**
+     * Updates a task of one of the user's boards (legacy endpoint).
+     */
+    @Transactional
+    public TaskDTO updateTask(Long id, TaskDTO taskDTO, Long userId) {
+        Task task = findOwnedTask(id, userId);
+
         task.setTitle(taskDTO.title());
         task.setDescription(taskDTO.description());
         task.setCompleted(taskDTO.completed());
 
-        Task savedTask = taskRepository.save(task);
-        return toDTO(savedTask);
+        return toDTO(taskRepository.save(task));
     }
 
     /**
-     * Updates an existing task with new data.
-     *
-     * @param id      the ID of the task to update
-     * @param taskDTO the new task data
-     * @return the updated task as a DTO
-     * @throws ResourceNotFoundException if no task is found with the given ID
+     * Logically deletes a task of one of the user's boards, closing the position gap (legacy endpoint).
      */
-    public TaskDTO updateTask(Long id, TaskDTO taskDTO) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
+    @Transactional
+    public void deleteTask(Long id, Long userId) {
+        Task task = findOwnedTask(id, userId);
+        Long boardId = task.getBoard().getId();
+        TaskStatus columnStatus = task.getStatus();
+        int deletedPosition = task.getPosition();
 
-        task.setTitle(taskDTO.title());
-        task.setDescription(taskDTO.description());
-        task.setCompleted(taskDTO.completed());
-
-        Task updatedTask = taskRepository.save(task);
-        return toDTO(updatedTask);
+        task.markDeleted();
+        taskRepository.saveAndFlush(task);
+        taskRepository.decrementPositionsAfter(boardId, columnStatus, deletedPosition, LocalDateTime.now());
     }
 
     /**
-     * Deletes a task by its identifier.
-     *
-     * @param id the ID of the task to delete
-     * @throws ResourceNotFoundException if no task is found with the given ID
+     * Toggles the completion flag of a task of one of the user's boards (legacy endpoint).
      */
-    public void deleteTask(Long id) {
-        if (!taskRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Task not found with id: " + id);
-        }
-        taskRepository.deleteById(id);
-    }
-
-    /**
-     * Toggles the completion status of a task.
-     *
-     * @param id the ID of the task to toggle
-     * @return the updated task as a DTO
-     * @throws ResourceNotFoundException if no task is found with the given ID
-     */
-    public TaskDTO toggleTaskCompletion(Long id) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
-
+    @Transactional
+    public TaskDTO toggleTaskCompletion(Long id, Long userId) {
+        Task task = findOwnedTask(id, userId);
         task.setCompleted(!task.isCompleted());
+        return toDTO(taskRepository.save(task));
+    }
 
-        Task updatedTask = taskRepository.save(task);
-        return toDTO(updatedTask);
+    private Task findOwnedTask(Long id, Long userId) {
+        return taskRepository.findByIdAndBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
     }
 
     /**

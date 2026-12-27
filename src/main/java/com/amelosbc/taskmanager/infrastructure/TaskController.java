@@ -2,6 +2,7 @@ package com.amelosbc.taskmanager.infrastructure;
 
 import com.amelosbc.taskmanager.application.TaskDTO;
 import com.amelosbc.taskmanager.application.TaskService;
+import com.amelosbc.taskmanager.application.dto.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -51,8 +53,8 @@ public class TaskController {
     @GetMapping
     @Operation(summary = "Get all tasks", description = "Retrieves a list of all tasks in the system")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved all tasks")
-    public ResponseEntity<List<TaskDTO>> getAllTasks() {
-        return ResponseEntity.ok(taskService.getAllTasks());
+    public ResponseEntity<List<TaskDTO>> getAllTasks(@AuthenticationPrincipal CurrentUserContext currentUser) {
+        return ResponseEntity.ok(taskService.getAllTasks(currentUser.userId()));
     }
 
     /**
@@ -67,8 +69,8 @@ public class TaskController {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved the task"),
             @ApiResponse(responseCode = "404", description = "Task not found")
     })
-    public ResponseEntity<TaskDTO> getTaskById(@PathVariable Long id) {
-        return ResponseEntity.ok(taskService.getTaskById(id));
+    public ResponseEntity<TaskDTO> getTaskById(@PathVariable Long id, @AuthenticationPrincipal CurrentUserContext currentUser) {
+        return ResponseEntity.ok(taskService.getTaskById(id, currentUser.userId()));
     }
 
     /**
@@ -83,8 +85,8 @@ public class TaskController {
             @ApiResponse(responseCode = "201", description = "Task successfully created"),
             @ApiResponse(responseCode = "400", description = "Invalid input data")
     })
-    public ResponseEntity<TaskDTO> createTask(@Valid @RequestBody TaskDTO taskDTO) {
-        TaskDTO createdTask = taskService.createTask(taskDTO);
+    public ResponseEntity<TaskDTO> createTask(@Valid @RequestBody TaskDTO taskDTO, @AuthenticationPrincipal CurrentUserContext currentUser) {
+        TaskDTO createdTask = taskService.createTask(taskDTO, currentUser.userId());
         return new ResponseEntity<>(createdTask, HttpStatus.CREATED);
     }
 
@@ -102,8 +104,9 @@ public class TaskController {
             @ApiResponse(responseCode = "400", description = "Invalid input data"),
             @ApiResponse(responseCode = "404", description = "Task not found")
     })
-    public ResponseEntity<TaskDTO> updateTask(@PathVariable Long id, @Valid @RequestBody TaskDTO taskDTO) {
-        return ResponseEntity.ok(taskService.updateTask(id, taskDTO));
+    public ResponseEntity<TaskDTO> updateTask(@PathVariable Long id, @Valid @RequestBody TaskDTO taskDTO,
+                                              @AuthenticationPrincipal CurrentUserContext currentUser) {
+        return ResponseEntity.ok(taskService.updateTask(id, taskDTO, currentUser.userId()));
     }
 
     /**
@@ -118,8 +121,8 @@ public class TaskController {
             @ApiResponse(responseCode = "204", description = "Task successfully deleted"),
             @ApiResponse(responseCode = "404", description = "Task not found")
     })
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        taskService.deleteTask(id);
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id, @AuthenticationPrincipal CurrentUserContext currentUser) {
+        taskService.deleteTask(id, currentUser.userId());
         return ResponseEntity.noContent().build();
     }
 
@@ -135,7 +138,7 @@ public class TaskController {
             @ApiResponse(responseCode = "200", description = "Task completion status toggled successfully"),
             @ApiResponse(responseCode = "404", description = "Task not found")
     })
-    public ResponseEntity<TaskDTO> toggleTaskCompletion(@PathVariable Long id) {
-        return ResponseEntity.ok(taskService.toggleTaskCompletion(id));
+    public ResponseEntity<TaskDTO> toggleTaskCompletion(@PathVariable Long id, @AuthenticationPrincipal CurrentUserContext currentUser) {
+        return ResponseEntity.ok(taskService.toggleTaskCompletion(id, currentUser.userId()));
     }
 }

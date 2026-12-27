@@ -123,4 +123,14 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
                                @Param("status") TaskStatus status,
                                @Param("targetPosition") int targetPosition,
                                @Param("now") LocalDateTime now);
+
+    /**
+     * Endpoint legado: tarefas ativas dos quadros ativos de um usuário.
+     */
+    List<Task> findAllByBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull(Long userId);
+
+    /**
+     * Endpoint legado: tarefa ativa de um quadro ativo pertencente ao usuário.
+     */
+    Optional<Task> findByIdAndBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull(Long id, Long userId);
 }
