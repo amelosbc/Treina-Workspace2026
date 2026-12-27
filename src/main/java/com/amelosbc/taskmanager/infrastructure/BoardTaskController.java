@@ -81,7 +81,7 @@ public class BoardTaskController {
 
     @GetMapping("/tasks")
     @Operation(summary = "Listar tarefas do quadro com filtros opcionais",
-               description = "Retorna uma lista plana das tarefas do quadro com opção de filtrar por status e/ou prioridade.")
+               description = "Retorna uma lista plana das tarefas do quadro (incluindo o backlog) com opção de filtrar por status (BACKLOG, TO_DO, IN_PROGRESS, IN_REVIEW, DONE) e/ou prioridade.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Tarefas retornadas com sucesso"),
         @ApiResponse(responseCode = "401", description = "Não autenticado"),
