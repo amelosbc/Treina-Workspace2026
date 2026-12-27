@@ -219,4 +219,56 @@ class TaskServiceMoveTest {
         assertThat(movedBackToTodo.status()).isEqualTo(TaskStatus.TO_DO);
         assertThat(task.isCompleted()).isFalse();
     }
+
+    @Test
+    @DisplayName("UT-M09: Backlog para meio de coluna deve fechar lacuna no backlog e abrir espaço na coluna destino")
+    void shouldMoveFromBacklogToMiddleOfColumn() {
+        Task task = buildTask(TaskStatus.BACKLOG, 1);
+        when(boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(BOARD_ID, USER_ID)).thenReturn(true);
+        when(taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(TASK_ID, BOARD_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.findMaxPositionByBoardIdAndStatus(BOARD_ID, TaskStatus.TO_DO)).thenReturn(2);
+        when(taskRepository.saveAndFlush(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TaskDetailResponseDTO result = taskService.moveTask(BOARD_ID, TASK_ID, new MoveTaskDTO(TaskStatus.TO_DO, 1), USER_ID);
+
+        assertThat(result.status()).isEqualTo(TaskStatus.TO_DO);
+        assertThat(result.position()).isEqualTo(1);
+        verify(taskRepository).decrementPositionsAfter(eq(BOARD_ID), eq(TaskStatus.BACKLOG), eq(1), any(LocalDateTime.class));
+        verify(taskRepository).incrementPositionsFrom(eq(BOARD_ID), eq(TaskStatus.TO_DO), eq(1), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("UT-M10: Coluna para backlog deve fechar lacuna na coluna de origem e inserir na posição informada do backlog")
+    void shouldMoveFromColumnToBacklogPosition() {
+        Task task = buildTask(TaskStatus.DONE, 0);
+        task.setCompleted(true);
+        when(boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(BOARD_ID, USER_ID)).thenReturn(true);
+        when(taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(TASK_ID, BOARD_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.findMaxPositionByBoardIdAndStatus(BOARD_ID, TaskStatus.BACKLOG)).thenReturn(2);
+        when(taskRepository.saveAndFlush(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TaskDetailResponseDTO result = taskService.moveTask(BOARD_ID, TASK_ID, new MoveTaskDTO(TaskStatus.BACKLOG, 1), USER_ID);
+
+        assertThat(result.status()).isEqualTo(TaskStatus.BACKLOG);
+        assertThat(result.position()).isEqualTo(1);
+        assertThat(task.isCompleted()).isFalse();
+        verify(taskRepository).decrementPositionsAfter(eq(BOARD_ID), eq(TaskStatus.DONE), eq(0), any(LocalDateTime.class));
+        verify(taskRepository).incrementPositionsFrom(eq(BOARD_ID), eq(TaskStatus.BACKLOG), eq(1), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("UT-M11: Reordenar dentro do backlog descendo deve decrementar o intervalo afetado")
+    void shouldReorderWithinBacklog() {
+        Task task = buildTask(TaskStatus.BACKLOG, 0);
+        when(boardRepository.existsByIdAndUserIdAndDeletedAtIsNull(BOARD_ID, USER_ID)).thenReturn(true);
+        when(taskRepository.findByIdAndBoardIdAndDeletedAtIsNull(TASK_ID, BOARD_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.findMaxPositionByBoardIdAndStatus(BOARD_ID, TaskStatus.BACKLOG)).thenReturn(3);
+        when(taskRepository.saveAndFlush(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TaskDetailResponseDTO result = taskService.moveTask(BOARD_ID, TASK_ID, new MoveTaskDTO(TaskStatus.BACKLOG, 2), USER_ID);
+
+        assertThat(result.status()).isEqualTo(TaskStatus.BACKLOG);
+        assertThat(result.position()).isEqualTo(2);
+        verify(taskRepository).decrementPositionsInRange(eq(BOARD_ID), eq(TaskStatus.BACKLOG), eq(0), eq(2), any(LocalDateTime.class));
+    }
 }
