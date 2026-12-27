@@ -8,6 +8,9 @@ Fonte única das dívidas técnicas do projeto. Cada dívida é um ticket em `is
 |---|---|
 | [kanban/07](../kanban/issues/07-clerk-jwt-validation-backlog.md) | Validação real do JWT do Clerk, e decisão sobre o `/api/tasks` legado |
 | [kanban/08](../kanban/issues/08-ambiente-de-producao-backlog.md) | Ambiente de produção real (perfil `prod`, banco, CORS, 404, mensagens de erro) |
+| [dívida 26](issues/26-handler-global-com-lacunas.md) | Handler global: 405, 415, parâmetro ausente, vazamento e falta de log |
+| [dívida 28](issues/28-h2-auto-server-em-todos-os-perfis.md) | AUTO_SERVER do H2 e credencial vazia em todos os perfis |
+| [dívida 30](issues/30-spring-boot-desatualizado.md) | Spring Boot 3.4.1 sem atualização |
 
 ## Dívidas registradas
 
@@ -36,6 +39,23 @@ Fonte única das dívidas técnicas do projeto. Cada dívida é um ticket em `is
 | [21](issues/21-fluxo-de-branches-e-pr.md) | Fluxo de branches e PR com proteção do main | qualidade | pequeno | Quando o remoto passar a ser usado de verdade |
 | [22](issues/22-espelhamento-manual-entre-repositorios.md) | Espelhamento manual entre o repositório do projeto e o do workspace | qualidade | médio | Ao desmembrar o projeto em repositório próprio |
 | [23](issues/23-padronizar-status-dos-tickets.md) | Padronizar a linha Status dos tickets | documentação | pequeno | Na próxima revisão de documentação |
+| [24](issues/24-concorrencia-na-posicao-densa.md) | Posição densa sem proteção contra concorrência | qualidade | médio | Antes de uso multiusuário real |
+| [25](issues/25-taskdto-legado-sem-limites-de-tamanho.md) | TaskDTO legado sem limites de tamanho | qualidade | pequeno | Antes de publicar |
+| [26](issues/26-handler-global-com-lacunas.md) | Handler global: 405, 415, parâmetro ausente, vazamento e falta de log | bloqueia-publicação | médio | Antes de publicar (ampliação do kanban/08) |
+| [27](issues/27-x-mock-user-e-jit-sem-protecao.md) | X-Mock-User sem validação e corrida na criação JIT de usuário | qualidade | pequeno | Antes do ticket 07 reaproveitar o UserService |
+| [28](issues/28-h2-auto-server-em-todos-os-perfis.md) | AUTO_SERVER do H2 e credencial vazia em todos os perfis | bloqueia-publicação | pequeno | Junto com o perfil prod (kanban/08) |
+| [29](issues/29-node-modules-versionado-por-engano.md) | node_modules e package.json versionados sem uso | qualidade | pequeno | Na próxima limpeza do repositório |
+| [30](issues/30-spring-boot-desatualizado.md) | Spring Boot 3.4.1 sem atualização | bloqueia-publicação | médio | Antes de publicar |
+| [31](issues/31-indice-boards-user-id.md) | Índice ausente em boards(user_id) | qualidade | pequeno | Ao escolher o banco de produção (kanban/08) |
+| [32](issues/32-testes-frageis-e-de-pouco-valor.md) | Testes frágeis ou de pouco valor | qualidade | pequeno | Ao mexer no TaskService |
+| [33](issues/33-limpeza-de-codigo-morto-e-redundancias.md) | Código morto e redundâncias | qualidade | pequeno | Ao mexer nas classes citadas |
+| [34](issues/34-taskservice-com-mais-de-uma-responsabilidade.md) | TaskService acumula quatro responsabilidades | qualidade | médio | Ao mexer no TaskService para a próxima feature |
+| [35](issues/35-onboarding-diverge-da-spec-do-backlog.md) | Spec do backlog diz que o onboarding cria em TO_DO, o código cria em três colunas | documentação | pequeno | Antes de uma nova fase |
+| [36](issues/36-documentos-desatualizados-em-relacao-ao-codigo.md) | DESIGN, ADRs e tickets descrevem o que não existe ou mudou | documentação | médio | Na próxima revisão de documentação |
+| [37](issues/37-swagger-anuncia-esquema-bearer-inexistente.md) | Swagger anuncia um esquema Bearer que a API ignora | qualidade | pequeno | Junto com o ticket 07 |
+| [38](issues/38-contratos-menores-de-api.md) | Ordem de GET /api/boards e 401 sem corpo | melhoria | pequeno | Na próxima fase de API |
+| [39](issues/39-sustentacao-das-stories-e-dos-criterios-de-ticket.md) | Stories sem teste pleno e critérios de ticket sem sustentação | documentação | pequeno | Junto com a rastreabilidade (dívida 19) |
+| [40](issues/40-migracao-v2-recuperacao-e-teste-fraco.md) | V2: falha no meio deixa o schema parcial, e o teste engole SQLException | qualidade | pequeno | Junto com a dívida 01 |
 
 ## Como usar
 
