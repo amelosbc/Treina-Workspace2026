@@ -14,14 +14,8 @@ Registro das decisões tomadas sem você presente. Integração em `feat/backlog
 - **`completed` sempre derivado do status**, inclusive no `/api/tasks` legado. `POST` e `PUT` legados ignoram o valor recebido. O `toggle` legado move a tarefa para o fim de `DONE`, ou para o fim de `TO_DO` se já estava em `DONE`. Isso muda a semântica antiga do toggle.
 - **Posição acima do tamanho da área é ajustada ao fim** (clamping), e só posição nula ou negativa gera 400. Contradiz a letra da story 32, mas segue o ADR-0002 e a SPEC; registrado na spec e na SPEC §4.2.
 
-## Dívidas conhecidas (fora de escopo, não corrigidas)
-- Nomes longos de métodos derivados em `TaskRepository` (ex.: `findAllByBoardUserIdAndBoardDeletedAtIsNullAndDeletedAtIsNull`); considerar `@Query` com nome de intenção.
-- Boilerplate repetido nos testes de integração; falta uma classe base comum.
-- Listagem sem filtro ordena por `status` alfabético (pré-existente), misturando as áreas.
-- A V2 usa heurística `LIKE` no catálogo do H2 para achar a CHECK antiga; é específica de H2.
-- `OnboardingService` está acoplado ao `TaskService` legado para recriar o quadro padrão.
-- Itens da feature kanban ainda abertos: layering de controllers e validação real do JWT (ticket 07). O mock em `default` e o console H2 em todos os perfis foram resolvidos em 27/12/2026. O restante do cenário de produção está no ticket 08.
-- Os exemplos de `docs/TESTING.md` e a coleção Postman foram conferidos contra o código, mas **não** executados contra a API em execução.
+## Dívidas técnicas
+Consolidadas em [`.scratch/divida-tecnica/INDEX.md`](../divida-tecnica/INDEX.md). Não repetir a lista aqui.
 
 ## Pendências para você
 1. Revisar e confirmar as decisões acima (principalmente a mudança de semântica do `toggle` legado).
