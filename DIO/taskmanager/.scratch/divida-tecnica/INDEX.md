@@ -27,6 +27,15 @@ Fonte única das dívidas técnicas do projeto. Cada dívida é um ticket em `is
 | [12](issues/12-ticket-01-kanban-criterio-banco-em-arquivo.md) | Critério do ticket 01 do kanban não é sustentado pelo teste | documentação | pequeno | Na próxima revisão de documentação |
 | [13](issues/13-get-raiz-sem-pagina.md) | `GET /` retorna 401 e não há página inicial | melhoria | pequeno | Quando houver frontend ou na fase de produção |
 | [14](issues/14-exemplos-testing-e-postman-nao-executados.md) | Exemplos do TESTING e coleção Postman nunca executados | qualidade | pequeno | Antes de usar o Postman na próxima fase |
+| [15](issues/15-readme-do-projeto.md) | README.md do projeto | documentação | pequeno | Antes de compartilhar o repositório |
+| [16](issues/16-ci-github-actions.md) | Integração contínua (GitHub Actions) | qualidade | médio | Antes do primeiro PR ou da publicação |
+| [17](issues/17-archunit-regras-de-camadas.md) | Testes de arquitetura (ArchUnit) | qualidade | médio | Ao pagar as dívidas 06, 07 e 08 |
+| [18](issues/18-jacoco-e-analise-estatica.md) | Cobertura (JaCoCo) e análise estática | qualidade | médio | Depois da CI (dívida 16) |
+| [19](issues/19-rastreabilidade-spec-teste.md) | Rastreabilidade das user stories para os testes | documentação | pequeno | Antes de uma nova fase |
+| [20](issues/20-definition-of-done-e-template-de-pr.md) | Definition of done e template de PR | documentação | pequeno | Antes do primeiro PR |
+| [21](issues/21-fluxo-de-branches-e-pr.md) | Fluxo de branches e PR com proteção do main | qualidade | pequeno | Quando o remoto passar a ser usado de verdade |
+| [22](issues/22-espelhamento-manual-entre-repositorios.md) | Espelhamento manual entre o repositório do projeto e o do workspace | qualidade | médio | Ao desmembrar o projeto em repositório próprio |
+| [23](issues/23-padronizar-status-dos-tickets.md) | Padronizar a linha Status dos tickets | documentação | pequeno | Na próxima revisão de documentação |
 
 ## Como usar
 
